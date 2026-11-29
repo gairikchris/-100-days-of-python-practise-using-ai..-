@@ -11999,78 +11999,207 @@
 
 
 
-Day #162 of #100 days of python practise using ai..
+# Day #162 of #100 days of python practise using ai..
 
-# q1 programme - 
+# # q1 programme - 
 
-def analyze_marks(marks: list[int | float]) -> dict[str, int | float | None]:
-    """Analyze a list of student marks and return summary statistics."""
-    if not marks:
-        return {
-            "highest": None,
-            "lowest": None,
-            "average": None,
-            "above_75": 0,
-            "failed": 0,
-        }
+# def analyze_marks(marks: list[int | float]) -> dict[str, int | float | None]:
+#     """Analyze a list of student marks and return summary statistics."""
+#     if not marks:
+#         return {
+#             "highest": None,
+#             "lowest": None,
+#             "average": None,
+#             "above_75": 0,
+#             "failed": 0,
+#         }
 
-    highest = max(marks)
-    lowest = min(marks)
-    average = sum(marks) / len(marks)
-    above_75 = sum(1 for mark in marks if mark > 75)
-    failed = sum(1 for mark in marks if mark < 40)
+#     highest = max(marks)
+#     lowest = min(marks)
+#     average = sum(marks) / len(marks)
+#     above_75 = sum(1 for mark in marks if mark > 75)
+#     failed = sum(1 for mark in marks if mark < 40)
 
-    return {
-        "highest": highest,
-        "lowest": lowest,
-        "average": average,
-        "above_75": above_75,
-        "failed": failed,
-    }
-
-
-if __name__ == "__main__":
-    sample_marks = [88, 75, 40, 32, 95.5, 58]
-    print(analyze_marks(sample_marks))
-    print(analyze_marks([]))
+#     return {
+#         "highest": highest,
+#         "lowest": lowest,
+#         "average": average,
+#         "above_75": above_75,
+#         "failed": failed,
+#     }
 
 
+# if __name__ == "__main__":
+#     sample_marks = [88, 75, 40, 32, 95.5, 58]
+#     print(analyze_marks(sample_marks))
+#     print(analyze_marks([]))
 
 
-# q2 programme - 
-
-def analyze_words(words: list[str]) -> dict[str, object]:
-    """Analyze a list of words and return summary statistics."""
-    if not words:
-        return {
-            "longer_than_5": [],
-            "longest_word": None,
-            "shortest_word": None,
-            "vowel_start_count": 0,
-            "total_characters": 0,
-            "average_length": None,
-        }
-
-    vowels = set("aeiouAEIOU")
-
-    longer_than_5 = [word for word in words if len(word) > 5]
-    longest_word = max(words, key=len)
-    shortest_word = min(words, key=len)
-    vowel_start_count = sum(1 for word in words if word and word[0] in vowels)
-    total_characters = sum(len(word) for word in words)
-    average_length = total_characters / len(words)
-
-    return {
-        "longer_than_5": longer_than_5,
-        "longest_word": longest_word,
-        "shortest_word": shortest_word,
-        "vowel_start_count": vowel_start_count,
-        "total_characters": total_characters,
-        "average_length": average_length,
-    }
 
 
-if __name__ == "__main__":
-    sample_words = ["apple", "banana", "sky", "elephant", "umbra", "hi"]
-    print(analyze_words(sample_words))
-    print(analyze_words([]))
+# # q2 programme - 
+
+# def analyze_words(words: list[str]) -> dict[str, object]:
+#     """Analyze a list of words and return summary statistics."""
+#     if not words:
+#         return {
+#             "longer_than_5": [],
+#             "longest_word": None,
+#             "shortest_word": None,
+#             "vowel_start_count": 0,
+#             "total_characters": 0,
+#             "average_length": None,
+#         }
+
+#     vowels = set("aeiouAEIOU")
+
+#     longer_than_5 = [word for word in words if len(word) > 5]
+#     longest_word = max(words, key=len)
+#     shortest_word = min(words, key=len)
+#     vowel_start_count = sum(1 for word in words if word and word[0] in vowels)
+#     total_characters = sum(len(word) for word in words)
+#     average_length = total_characters / len(words)
+
+#     return {
+#         "longer_than_5": longer_than_5,
+#         "longest_word": longest_word,
+#         "shortest_word": shortest_word,
+#         "vowel_start_count": vowel_start_count,
+#         "total_characters": total_characters,
+#         "average_length": average_length,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_words = ["apple", "banana", "sky", "elephant", "umbra", "hi"]
+#     print(analyze_words(sample_words))
+#     print(analyze_words([]))
+
+
+
+# Day #163 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# from collections import Counter
+# from typing import Any
+
+
+# def analyze_transactions(transactions: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Analyze a list of financial transactions and return summary metrics."""
+#     if not transactions:
+#         return {
+#             "total_income": 0.0,
+#             "total_expenses": 0.0,
+#             "balance": 0.0,
+#             "largest_transaction": None,
+#             "category_counts": {},
+#         }
+
+#     total_income = 0.0
+#     total_expenses = 0.0
+#     category_counts: Counter[str] = Counter()
+#     largest_transaction: dict[str, Any] | None = None
+
+#     for tx in transactions:
+#         amount = float(tx["amount"])
+#         tx_type = tx["type"].strip().lower()
+#         category = tx["category"]
+
+#         if tx_type == "income":
+#             total_income += amount
+#         elif tx_type == "expense":
+#             total_expenses += amount
+#         else:
+#             raise ValueError(f"Unsupported transaction type: {tx['type']!r}")
+
+#         category_counts[category] += 1
+
+#         if largest_transaction is None or amount > float(largest_transaction["amount"]):
+#             largest_transaction = tx
+
+#     balance = total_income - total_expenses
+
+#     return {
+#         "total_income": total_income,
+#         "total_expenses": total_expenses,
+#         "balance": balance,
+#         "largest_transaction": largest_transaction,
+#         "category_counts": dict(category_counts),
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_data = [
+#         {"amount": 5000.0, "type": "income", "category": "salary"},
+#         {"amount": 1200.0, "type": "expense", "category": "rent"},
+#         {"amount": 150.0, "type": "expense", "category": "food"},
+#         {"amount": 300.0, "type": "income", "category": "freelance"},
+#         {"amount": 75.0, "type": "expense", "category": "food"},
+#     ]
+
+#     print(analyze_transactions(sample_data))
+#     print(analyze_transactions([]))
+
+
+
+# # q2 programme - 
+
+# from typing import Any
+
+
+# def analyze_inventory(inventory: dict[str, dict[str, Any]]) -> dict[str, Any]:
+#     """Analyze stock levels and total valuation across an inventory dictionary."""
+#     if not inventory:
+#         return {
+#             "total_inventory_value": 0.0,
+#             "out_of_stock": [],
+#             "most_valuable_product": None,
+#             "low_stock": [],
+#             "average_stock_value": 0.0,
+#         }
+
+#     total_inventory_value = 0.0
+#     out_of_stock: list[str] = []
+#     low_stock: list[str] = []
+#     most_valuable_product: str | None = None
+#     highest_stock_value = float("-inf")
+
+#     for product, details in inventory.items():
+#         price = float(details["price"])
+#         quantity = int(details["quantity"])
+#         stock_value = price * quantity
+
+#         total_inventory_value += stock_value
+
+#         if quantity == 0:
+#             out_of_stock.append(product)
+
+#         if quantity < 5:
+#             low_stock.append(product)
+
+#         if stock_value > highest_stock_value:
+#             highest_stock_value = stock_value
+#             most_valuable_product = product
+
+#     average_stock_value = total_inventory_value / len(inventory)
+
+#     return {
+#         "total_inventory_value": total_inventory_value,
+#         "out_of_stock": out_of_stock,
+#         "most_valuable_product": most_valuable_product,
+#         "low_stock": low_stock,
+#         "average_stock_value": average_stock_value,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_inventory = {
+#         "Mechanical Keyboard": {"price": 85.0, "quantity": 12},
+#         "USB-C Hub": {"price": 40.0, "quantity": 3},
+#         "Webcam": {"price": 60.0, "quantity": 0},
+#         "Monitor Arm": {"price": 120.0, "quantity": 4},
+#     }
+
+#     print(analyze_inventory(sample_inventory))
+#     print(analyze_inventory({}))
