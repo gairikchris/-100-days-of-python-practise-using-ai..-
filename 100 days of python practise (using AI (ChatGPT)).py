@@ -12203,3 +12203,204 @@
 
 #     print(analyze_inventory(sample_inventory))
 #     print(analyze_inventory({}))
+
+
+
+
+# # Day #164 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+
+# import math
+# from typing import Any
+
+
+# def _is_valid_number(value: Any, *, allow_int_only: bool = False) -> bool:
+#     """Return True if value is a finite non-negative number (excluding booleans)."""
+#     if isinstance(value, bool):
+#         return False
+#     if allow_int_only:
+#         return isinstance(value, int) and value >= 0
+#     if isinstance(value, (int, float)):
+#         return math.isfinite(value) and value >= 0
+#     return False
+
+
+# def analyze_inventory(inventory: dict[str, dict[str, Any]]) -> dict[str, Any]:
+#     """Analyze store inventory and return summary and stock-alert metrics."""
+#     empty_result: dict[str, Any] = {
+#         "total_products": 0,
+#         "total_inventory_value": 0.0,
+#         "low_stock_products": [],
+#         "out_of_stock": [],
+#         "highest_value_product": None,
+#         "average_product_value": 0.0,
+#     }
+
+#     if not isinstance(inventory, dict) or not inventory:
+#         return empty_result
+
+#     valid_count = 0
+#     total_value = 0.0
+#     low_stock_products: list[str] = []
+#     out_of_stock: list[str] = []
+#     highest_product: str | None = None
+#     highest_value = -1.0
+
+#     for product_name, details in inventory.items():
+#         if not isinstance(product_name, str) or not product_name.strip():
+#             continue
+#         if not isinstance(details, dict):
+#             continue
+
+#         if not (
+#             "quantity" in details
+#             and "price" in details
+#             and "reorder_level" in details
+#         ):
+#             continue
+
+#         quantity = details["quantity"]
+#         price = details["price"]
+#         reorder_level = details["reorder_level"]
+
+#         if not (
+#             _is_valid_number(quantity, allow_int_only=True)
+#             and _is_valid_number(price)
+#             and _is_valid_number(reorder_level, allow_int_only=True)
+#         ):
+#             continue
+
+#         stock_value = quantity * price
+
+#         valid_count += 1
+#         total_value += stock_value
+
+#         if quantity <= reorder_level:
+#             low_stock_products.append(product_name)
+
+#         if quantity == 0:
+#             out_of_stock.append(product_name)
+
+#         if stock_value > highest_value:
+#             highest_value = stock_value
+#             highest_product = product_name
+
+#     if valid_count == 0:
+#         return empty_result
+
+#     return {
+#         "total_products": valid_count,
+#         "total_inventory_value": round(total_value, 2),
+#         "low_stock_products": low_stock_products,
+#         "out_of_stock": out_of_stock,
+#         "highest_value_product": highest_product,
+#         "average_product_value": round(total_value / valid_count, 2),
+#     }
+
+
+
+# # q2 programme - 
+
+
+# from typing import Any
+
+# VALID_STATUSES = {"Present", "Absent", "Leave"}
+
+
+# def analyze_attendance(attendance: dict[str, list[str]]) -> dict[str, Any]:
+#     """Analyze employee attendance records and return summary and per-employee metrics."""
+#     empty_result: dict[str, Any] = {
+#         "total_employees": 0,
+#         "attendance_percentage": 0.0,
+#         "employee_statistics": {},
+#         "perfect_attendance": [],
+#         "most_absent_employee": None,
+#         "department_summary": {
+#             "present": 0,
+#             "absent": 0,
+#             "leave": 0,
+#         },
+#     }
+
+#     if not isinstance(attendance, dict) or not attendance:
+#         return empty_result
+
+#     employee_statistics: dict[str, dict[str, int]] = {}
+#     perfect_attendance: list[str] = []
+
+#     dept_present = 0
+#     dept_absent = 0
+#     dept_leave = 0
+
+#     most_absent_emp: str | None = None
+#     max_absences = 0
+
+#     for employee_name, records in attendance.items():
+#         if not isinstance(employee_name, str) or not employee_name.strip():
+#             continue
+#         if not isinstance(records, list):
+#             continue
+
+#         present_count = 0
+#         absent_count = 0
+#         leave_count = 0
+#         valid_days = 0
+
+#         for status in records:
+#             if not isinstance(status, str):
+#                 continue
+#             normalized = status.strip().title()
+#             if normalized not in VALID_STATUSES:
+#                 continue
+
+#             valid_days += 1
+#             if normalized == "Present":
+#                 present_count += 1
+#             elif normalized == "Absent":
+#                 absent_count += 1
+#             elif normalized == "Leave":
+#                 leave_count += 1
+
+#         if valid_days == 0:
+#             continue
+
+#         employee_statistics[employee_name] = {
+#             "present": present_count,
+#             "absent": absent_count,
+#             "leave": leave_count,
+#         }
+
+#         dept_present += present_count
+#         dept_absent += absent_count
+#         dept_leave += leave_count
+
+#         if absent_count == 0:
+#             perfect_attendance.append(employee_name)
+
+#         if absent_count > max_absences:
+#             max_absences = absent_count
+#             most_absent_emp = employee_name
+
+#     total_employees = len(employee_statistics)
+#     if total_employees == 0:
+#         return empty_result
+
+#     working_days = dept_present + dept_absent
+#     attendance_percentage = (
+#         round((dept_present / working_days) * 100, 2) if working_days > 0 else 0.0
+#     )
+
+#     return {
+#         "total_employees": total_employees,
+#         "attendance_percentage": attendance_percentage,
+#         "employee_statistics": employee_statistics,
+#         "perfect_attendance": perfect_attendance,
+#         "most_absent_employee": most_absent_emp,
+#         "department_summary": {
+#             "present": dept_present,
+#             "absent": dept_absent,
+#             "leave": dept_leave,
+#         },
+#     }
