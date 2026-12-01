@@ -12404,3 +12404,94 @@
 #             "leave": dept_leave,
 #         },
 #     }
+
+
+
+
+
+# Day #165 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# def analyze_marks(marks: list[int | float]) -> dict[str, int | float | None]:
+#     """Analyze a list of student marks and return summary statistics."""
+#     if not marks:
+#         return {
+#             "count": 0,
+#             "highest": None,
+#             "lowest": None,
+#             "average": None,
+#             "above_75": 0,
+#             "failed": 0,
+#         }
+
+#     highest = max(marks)
+#     lowest = min(marks)
+#     average = round(sum(marks) / len(marks), 2)
+#     above_75 = sum(1 for mark in marks if mark > 75)
+#     failed = sum(1 for mark in marks if mark < 40)
+
+#     return {
+#         "count": len(marks),
+#         "highest": highest,
+#         "lowest": lowest,
+#         "average": average,
+#         "above_75": above_75,
+#         "failed": failed,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_marks = [88, 75, 40, 32, 91.5, 54, 76]
+#     print(analyze_marks(sample_marks))
+#     print(analyze_marks([]))
+
+
+# # q2 programme - 
+
+
+# def analyze_inventory(inventory: dict[str, int]) -> dict[str, object]:
+#     """Analyze product stock levels and return summary metrics."""
+#     if not inventory:
+#         return {
+#             "total_products": 0,
+#             "total_quantity": 0,
+#             "highest_stock_product": None,
+#             "highest_stock_quantity": None,
+#             "low_stock_products": [],
+#             "high_stock_products": [],
+#         }
+
+#     total_products = len(inventory)
+#     total_quantity = sum(inventory.values())
+#     highest_stock_product, highest_stock_quantity = max(
+#         inventory.items(), key=lambda item: item[1]
+#     )
+#     low_stock_products = [
+#         product for product, qty in inventory.items() if qty < 10
+#     ]
+#     high_stock_products = [
+#         product for product, qty in inventory.items() if qty > 50
+#     ]
+
+#     return {
+#         "total_products": total_products,
+#         "total_quantity": total_quantity,
+#         "highest_stock_product": highest_stock_product,
+#         "highest_stock_quantity": highest_stock_quantity,
+#         "low_stock_products": low_stock_products,
+#         "high_stock_products": high_stock_products,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_inventory = {
+#         "Keyboard": 65,
+#         "Mouse": 8,
+#         "Monitor": 50,
+#         "USB Hub": 10,
+#         "Webcam": 4,
+#     }
+#     print(analyze_inventory(sample_inventory))
+#     print(analyze_inventory({}))
+
