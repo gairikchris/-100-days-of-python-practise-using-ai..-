@@ -12495,3 +12495,102 @@
 #     print(analyze_inventory(sample_inventory))
 #     print(analyze_inventory({}))
 
+
+
+
+
+# Day #166 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# def analyze_marks(marks: list[int]) -> dict:
+#     if not marks:
+#         return {
+#             "highest": None,
+#             "lowest": None,
+#             "average": 0.0,
+#             "passed": 0,
+#             "failed": 0,
+#         }
+
+#     highest = max(marks)
+#     lowest = min(marks)
+#     average = round(sum(marks) / len(marks), 2)
+#     passed = sum(1 for m in marks if m >= 40)
+#     failed = len(marks) - passed
+
+#     return {
+#         "highest": highest,
+#         "lowest": lowest,
+#         "average": average,
+#         "passed": passed,
+#         "failed": failed,
+#     }
+
+
+# # Example usage
+# sample_marks = [78, 35, 92, 40, 28, 64]
+# print(analyze_marks(sample_marks))
+
+
+# # q2 programme - 
+
+# def count_words(sentence: str) -> dict:
+#     vowels_set = set("aeiouAEIOU")
+
+#     words = sentence.split()
+#     total_words = len(words)
+#     chars_no_spaces = sum(1 for ch in sentence if not ch.isspace())
+#     vowels = sum(1 for ch in sentence if ch in vowels_set)
+#     consonants = sum(1 for ch in sentence if ch.isalpha() and ch not in vowels_set)
+
+#     return {
+#         "total_words": total_words,
+#         "characters_excluding_spaces": chars_no_spaces,
+#         "vowels": vowels,
+#         "consonants": consonants,
+#     }
+
+
+# # Example usage
+# sample_sentence = "Hello, world! Python 3 is awesome."
+# print(count_words(sample_sentence))
+
+
+# # q3 programme - 
+
+
+# def calculate_cart(cart: dict[str, float]) -> dict:
+#     if not cart:
+#         return {
+#             "total_products": 0,
+#             "total_value": 0.0,
+#             "most_expensive": None,
+#             "cheapest": None,
+#             "average_price": 0.0,
+#         }
+
+#     total_products = len(cart)
+#     total_value = round(sum(cart.values()), 2)
+#     most_expensive = max(cart, key=cart.get)
+#     cheapest = min(cart, key=cart.get)
+#     average_price = round(total_value / total_products, 2)
+
+#     return {
+#         "total_products": total_products,
+#         "total_value": total_value,
+#         "most_expensive": most_expensive,
+#         "cheapest": cheapest,
+#         "average_price": average_price,
+#     }
+
+
+# # Example usage
+# sample_cart = {
+#     "Mechanical Keyboard": 4999.0,
+#     "USB-C Cable": 599.0,
+#     "Wireless Mouse": 1499.0,
+#     "Desk Mat": 799.0,
+# }
+# print(calculate_cart(sample_cart))
+
