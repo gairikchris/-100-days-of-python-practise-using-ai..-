@@ -12594,3 +12594,74 @@
 # }
 # print(calculate_cart(sample_cart))
 
+
+
+
+#Day #167 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+
+
+# def analyze_grades(grades: list[int]) -> dict:
+#     """Analyze a list of student grades and return summary statistics."""
+#     if not grades:
+#         return {
+#             "highest": None,
+#             "lowest": None,
+#             "average": None,
+#             "passed": 0,
+#             "failed": 0,
+#             "total": 0,
+#         }
+
+#     highest = max(grades)
+#     lowest = min(grades)
+#     average = sum(grades) / len(grades)
+#     passed = sum(1 for grade in grades if grade >= 40)
+#     failed = len(grades) - passed
+
+#     return {
+#         "highest": highest,
+#         "lowest": lowest,
+#         "average": round(average, 2),
+#         "passed": passed,
+#         "failed": failed,
+#         "total": len(grades),
+#     }
+
+
+# # Example usage
+# if __name__ == "__main__":
+#     sample_grades = [85, 39, 40, 92, 27, 74]
+#     print(analyze_grades(sample_grades))
+#     print(analyze_grades([]))
+
+
+
+# # q2 programme - 
+
+
+# import string
+
+
+# def count_words(sentence: str) -> dict:
+#     """Count word frequencies in a sentence, ignoring case and basic punctuation."""
+#     if not sentence or not sentence.strip():
+#         return {}
+
+#     translator = str.maketrans("", "", string.punctuation)
+#     cleaned = sentence.lower().translate(translator)
+
+#     freq: dict[str, int] = {}
+#     for word in cleaned.split():
+#         freq[word] = freq.get(word, 0) + 1
+
+#     return freq
+
+
+# # Example usage
+# if __name__ == "__main__":
+#     sample = "Hello, hello! Is it—wait, is it working? Yes, it is."
+#     print(count_words(sample))
+#     print(count_words(""))
