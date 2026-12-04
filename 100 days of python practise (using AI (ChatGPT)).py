@@ -12665,3 +12665,149 @@
 #     sample = "Hello, hello! Is it—wait, is it working? Yes, it is."
 #     print(count_words(sample))
 #     print(count_words(""))
+
+
+
+
+# Day #168 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# from collections import defaultdict
+
+
+# def analyze_inventory(inventory: list[dict]) -> dict:
+#     """Analyze a store's product inventory and return summary metrics."""
+#     if not inventory:
+#         return {
+#             "total_inventory_value": 0.0,
+#             "most_expensive_product": None,
+#             "lowest_stock_product": None,
+#             "products_by_category": {},
+#             "low_stock_count": 0,
+#             "average_product_price": 0.0,
+#         }
+
+#     total_value = sum(item["price"] * item["quantity"] for item in inventory)
+#     most_expensive = max(inventory, key=lambda item: item["price"])
+#     lowest_stock = min(inventory, key=lambda item: item["quantity"])
+
+#     grouped: dict[str, list[dict]] = defaultdict(list)
+#     for item in inventory:
+#         grouped[item["category"]].append(item)
+
+#     low_stock_count = sum(1 for item in inventory if item["quantity"] < 10)
+#     average_price = sum(item["price"] for item in inventory) / len(inventory)
+
+#     return {
+#         "total_inventory_value": total_value,
+#         "most_expensive_product": most_expensive,
+#         "lowest_stock_product": lowest_stock,
+#         "products_by_category": dict(grouped),
+#         "low_stock_count": low_stock_count,
+#         "average_product_price": average_price,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_inventory = [
+#         {"name": "Mechanical Keyboard", "category": "Electronics", "price": 4500.0, "quantity": 6},
+#         {"name": "Wireless Mouse", "category": "Electronics", "price": 1200.0, "quantity": 25},
+#         {"name": "Desk Lamp", "category": "Home", "price": 1800.0, "quantity": 4},
+#         {"name": "Notebook", "category": "Stationery", "price": 150.0, "quantity": 50},
+#     ]
+
+#     result = analyze_inventory(sample_inventory)
+#     print("Total Value:", result["total_inventory_value"])
+#     print("Most Expensive:", result["most_expensive_product"]["name"])
+#     print("Lowest Stock:", result["lowest_stock_product"]["name"])
+#     print("Categories:", list(result["products_by_category"].keys()))
+#     print("Stock < 10 Count:", result["low_stock_count"])
+#     print("Average Price:", result["average_product_price"])
+#     print("Empty Inventory:", analyze_inventory([]))
+
+
+
+# # q2 programme - 
+
+
+# def analyze_performance(students: dict[str, list[int]]) -> dict:
+#     """Analyze students' academic performance from subject mark lists."""
+#     empty_result = {
+#         "student_averages": {},
+#         "highest_performing_student": None,
+#         "lowest_performing_student": None,
+#         "above_80_students": [],
+#         "overall_class_average": 0.0,
+#         "passed_count": 0,
+#         "failed_count": 0,
+#         "top_3_students": [],
+#     }
+
+#     if not students:
+#         return empty_result
+
+#     student_averages: dict[str, float] = {}
+#     all_marks: list[int] = []
+#     passed_count = 0
+#     failed_count = 0
+
+#     for name, marks in students.items():
+#         if marks:
+#             avg = sum(marks) / len(marks)
+#             all_marks.extend(marks)
+#         else:
+#             avg = 0.0
+
+#         student_averages[name] = avg
+
+#         if avg >= 40:
+#             passed_count += 1
+#         else:
+#             failed_count += 1
+
+#     above_80_students = [
+#         name for name, avg in student_averages.items() if avg > 80
+#     ]
+
+#     overall_class_average = (
+#         sum(all_marks) / len(all_marks) if all_marks else 0.0
+#     )
+
+#     ranked_students = sorted(
+#         student_averages.items(),
+#         key=lambda item: item[1],
+#         reverse=True,
+#     )
+#     highest_performing_student = ranked_students[0][0]
+#     lowest_performing_student = min(
+#         student_averages.items(), key=lambda item: item[1]
+#     )[0]
+#     top_3_students = [name for name, _ in ranked_students[:3]]
+
+#     return {
+#         "student_averages": student_averages,
+#         "highest_performing_student": highest_performing_student,
+#         "lowest_performing_student": lowest_performing_student,
+#         "above_80_students": above_80_students,
+#         "overall_class_average": overall_class_average,
+#         "passed_count": passed_count,
+#         "failed_count": failed_count,
+#         "top_3_students": top_3_students,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_students = {
+#         "Aarav": [92, 88, 95, 85],
+#         "Diya": [78, 82, 74, 80],
+#         "Rohan": [35, 42, 30, 38],
+#         "Ananya": [85, 90, 81, 84],
+#         "Kabir": [],
+#     }
+
+#     output = analyze_performance(sample_students)
+#     for key, value in output.items():
+#         print(f"{key}: {value}")
+
+#     print("Empty dict:", analyze_performance({}))
