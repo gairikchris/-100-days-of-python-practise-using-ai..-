@@ -12811,3 +12811,122 @@
 #         print(f"{key}: {value}")
 
 #     print("Empty dict:", analyze_performance({}))
+
+
+
+
+# Day #169 of #100 days of python practise using ai.. 
+
+# # Q1 programme - 
+
+# def analyze_departments(departments: dict, threshold: float = 0.0) -> dict:
+#     """
+#     Analyze salaries across departments.
+
+#     Args:
+#         departments: Mapping of {department_name: {employee_name: salary}}.
+#         threshold: Minimum average salary required for a department to be flagged.
+
+#     Returns:
+#         A dictionary containing:
+#         - "highest_paid": {"name": str, "department": str, "salary": float} or None
+#         - "department_averages": {department_name: float}
+#         - "above_threshold": list[str] of department names exceeding `threshold`
+#     """
+#     department_averages: dict[str, float] = {}
+#     above_threshold: list[str] = []
+
+#     top_employee = None
+#     top_department = None
+#     top_salary = float("-inf")
+
+#     for dept, employees in departments.items():
+#         if not employees:
+#             department_averages[dept] = 0.0
+#             continue
+
+#         total = 0.0
+#         for emp, salary in employees.items():
+#             total += salary
+#             if salary > top_salary:
+#                 top_salary = salary
+#                 top_employee = emp
+#                 top_department = dept
+
+#         avg = round(total / len(employees), 2)
+#         department_averages[dept] = avg
+
+#         if avg > threshold:
+#             above_threshold.append(dept)
+
+#     highest_paid = (
+#         {
+#             "name": top_employee,
+#             "department": top_department,
+#             "salary": top_salary,
+#         }
+#         if top_employee is not None
+#         else None
+#     )
+
+#     return {
+#         "highest_paid": highest_paid,
+#         "department_averages": department_averages,
+#         "above_threshold": above_threshold,
+#     }
+
+
+
+# # q2 programme -  
+
+
+
+# from collections import Counter, defaultdict
+
+
+# def detect_anomalies(
+#     transactions: list[dict],
+#     amount_threshold: float = 1000.0,
+#     user_spending_limit: float = 2000.0,
+# ) -> dict:
+#     """
+#     Detect anomalies in a list of transaction dictionaries.
+
+#     Each transaction dict is expected to have:
+#     - "id": transaction identifier
+#     - "user": user identifier
+#     - "amount": numeric transaction amount
+
+#     Returns:
+#         A dictionary containing:
+#         - "large_transactions": list of transaction dicts with amount > amount_threshold
+#         - "duplicate_ids": sorted list of transaction IDs appearing more than once
+#         - "overspending_users": dict mapping {user: total_spent} where total_spent > user_spending_limit
+#     """
+#     id_counts: Counter = Counter()
+#     user_totals: defaultdict[str, float] = defaultdict(float)
+#     large_transactions: list[dict] = []
+
+#     for tx in transactions:
+#         tx_id = tx["id"]
+#         user = tx["user"]
+#         amount = float(tx["amount"])
+
+#         id_counts[tx_id] += 1
+#         user_totals[user] += amount
+
+#         if amount > amount_threshold:
+#             large_transactions.append(tx)
+
+#     duplicate_ids = sorted(tx_id for tx_id, count in id_counts.items() if count > 1)
+#     overspending_users = {
+#         user: round(total, 2)
+#         for user, total in user_totals.items()
+#         if total > user_spending_limit
+#     }
+
+#     return {
+#         "large_transactions": large_transactions,
+#         "duplicate_ids": duplicate_ids,
+#         "overspending_users": overspending_users,
+#     }
