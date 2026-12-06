@@ -12930,3 +12930,92 @@
 #         "duplicate_ids": duplicate_ids,
 #         "overspending_users": overspending_users,
 #     }
+
+
+
+# Day #170 of #100 days of python practise using ai.. 
+
+# # Q1 programme - 
+
+# import re
+
+
+# def count_words(text: str) -> dict[str, int]:
+#     """Count word occurrences in text while ignoring case and punctuation."""
+#     words = re.findall(r"[a-z0-9']+", text.lower())
+#     counts: dict[str, int] = {}
+
+#     for word in words:
+#         cleaned = word.strip("'")
+#         if cleaned:
+#             counts[cleaned] = counts.get(cleaned, 0) + 1
+
+#     return counts
+
+
+# # q2 programme - 
+
+# from statistics import mean
+
+
+# def analyze_employees(employees: dict[str, list[float]]) -> dict:
+#     """Compute per-employee averages, top performer, and count above 75."""
+#     if not employees:
+#         return {
+#             "averages": {},
+#             "top_performer": None,
+#             "above_75_count": 0,
+#         }
+
+#     averages: dict[str, float] = {}
+#     for name, scores in employees.items():
+#         if not scores:
+#             raise ValueError(f"Employee '{name}' has no performance scores.")
+#         averages[name] = round(mean(scores), 2)
+
+#     top_performer = max(averages, key=averages.get)
+#     above_75_count = sum(1 for avg in averages.values() if avg > 75)
+
+#     return {
+#         "averages": averages,
+#         "top_performer": top_performer,
+#         "above_75_count": above_75_count,
+#     }
+
+
+# # q3 programme - 
+
+# from collections import Counter
+
+
+# def analyze_transactions(transactions: list[dict]) -> dict:
+#     """Analyze transaction totals, high-value outliers, and category counts."""
+#     if not transactions:
+#         return {
+#             "total_value": 0.0,
+#             "average_value": 0.0,
+#             "high_risk_transactions": [],
+#             "most_frequent_category": None,
+#             "category_counts": {},
+#         }
+
+#     total_value = round(sum(float(tx["amount"]) for tx in transactions), 2)
+#     average_value = total_value / len(transactions)
+#     threshold = 2 * average_value
+
+#     high_risk_transactions = [
+#         tx for tx in transactions if float(tx["amount"]) > threshold
+#     ]
+
+#     category_counts = dict(
+#         Counter(tx.get("category", "uncategorized") for tx in transactions)
+#     )
+#     most_frequent_category = max(category_counts, key=category_counts.get)
+
+#     return {
+#         "total_value": total_value,
+#         "average_value": round(average_value, 2),
+#         "high_risk_transactions": high_risk_transactions,
+#         "most_frequent_category": most_frequent_category,
+#         "category_counts": category_counts,
+#     }
