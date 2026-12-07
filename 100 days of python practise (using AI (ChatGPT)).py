@@ -13019,3 +13019,86 @@
 #         "most_frequent_category": most_frequent_category,
 #         "category_counts": category_counts,
 #     }
+
+
+# Day #171 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# def analyze_students(students: list[dict]) -> dict:
+#     """Analyze student records and return summary performance metrics."""
+#     if not students:
+#         return {
+#             "total_students": 0,
+#             "top_student": None,
+#             "overall_average": 0.0,
+#             "passed_count": 0,
+#             "failed_count": 0,
+#         }
+
+#     student_averages: list[tuple[str, float]] = []
+#     passed_count = 0
+#     failed_count = 0
+
+#     for record in students:
+#         name = record["name"]
+#         marks = record.get("marks", [])
+#         avg = sum(marks) / len(marks) if marks else 0.0
+#         student_averages.append((name, avg))
+
+#         if avg >= 40:
+#             passed_count += 1
+#         else:
+#             failed_count += 1
+
+#     top_student, _ = max(student_averages, key=lambda item: item[1])
+#     overall_average = sum(avg for _, avg in student_averages) / len(student_averages)
+
+#     return {
+#         "total_students": len(students),
+#         "top_student": top_student,
+#         "overall_average": round(overall_average, 2),
+#         "passed_count": passed_count,
+#         "failed_count": failed_count,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_records = [
+#         {"name": "Aarav", "marks": [78, 85, 90]},
+#         {"name": "Diya", "marks": [35, 42, 38]},
+#         {"name": "Kabir", "marks": [55, 60, 50]},
+#     ]
+#     print(analyze_students(sample_records))
+#     print(analyze_students([]))
+
+
+
+
+# # q2 programme - 
+
+
+
+# def filter_inventory(products: list[dict], min_stock: int) -> list[dict]:
+#     """Filter products with stock >= min_stock and sort by price ascending."""
+#     if not products:
+#         return []
+
+#     filtered = [
+#         product.copy()
+#         for product in products
+#         if product.get("stock", 0) >= min_stock
+#     ]
+#     return sorted(filtered, key=lambda item: item["price"])
+
+
+# if __name__ == "__main__":
+#     sample_products = [
+#         {"name": "Mechanical Keyboard", "price": 3499.0, "stock": 12},
+#         {"name": "USB-C Hub", "price": 1299.0, "stock": 4},
+#         {"name": "Wireless Mouse", "price": 899.0, "stock": 25},
+#         {"name": "Monitor Arm", "price": 2199.0, "stock": 10},
+#     ]
+#     print(filter_inventory(sample_products, min_stock=10))
+#     print(filter_inventory(sample_products, min_stock=50))
+#     print(filter_inventory([], min_stock=5))
