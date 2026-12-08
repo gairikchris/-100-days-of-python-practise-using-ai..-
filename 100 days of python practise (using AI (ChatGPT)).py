@@ -13102,3 +13102,306 @@
 #     print(filter_inventory(sample_products, min_stock=10))
 #     print(filter_inventory(sample_products, min_stock=50))
 #     print(filter_inventory([], min_stock=5))
+
+
+
+# Day #172 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# from collections import defaultdict
+# from typing import Any
+
+
+# class InvalidEmployeeDataError(ValueError):
+#     """Raised when an employee record is missing fields or has invalid values."""
+
+
+# def _validate_and_normalize_employees(employees: Any) -> list[dict[str, Any]]:
+#     """Validate input and return a new list of normalized records without mutating input."""
+#     if not isinstance(employees, list):
+#         raise InvalidEmployeeDataError("employees must be a list of dictionaries.")
+
+#     required_fields = ("name", "department", "salary", "performance_score")
+#     normalized: list[dict[str, Any]] = []
+
+#     for idx, record in enumerate(employees):
+#         if not isinstance(record, dict):
+#             raise InvalidEmployeeDataError(f"Record at index {idx} must be a dict.")
+
+#         for field in required_fields:
+#             if field not in record:
+#                 raise InvalidEmployeeDataError(
+#                     f"Record at index {idx} is missing required field '{field}'."
+#                 )
+
+#         name = record["name"]
+#         department = record["department"]
+#         salary = record["salary"]
+#         score = record["performance_score"]
+
+#         if not isinstance(name, str) or not name.strip():
+#             raise InvalidEmployeeDataError(
+#                 f"Record at index {idx} has invalid 'name': expected non-empty str."
+#             )
+
+#         if not isinstance(department, str) or not department.strip():
+#             raise InvalidEmployeeDataError(
+#                 f"Record at index {idx} has invalid 'department': expected non-empty str."
+#             )
+
+#         # bool is a subclass of int in Python, so reject bool explicitly
+#         if isinstance(salary, bool) or not isinstance(salary, (int, float)):
+#             raise InvalidEmployeeDataError(
+#                 f"Record at index {idx} has invalid 'salary': expected int or float."
+#             )
+#         if salary < 0:
+#             raise InvalidEmployeeDataError(
+#                 f"Record at index {idx} has invalid 'salary': cannot be negative."
+#             )
+
+#         if isinstance(score, bool) or not isinstance(score, int):
+#             raise InvalidEmployeeDataError(
+#                 f"Record at index {idx} has invalid 'performance_score': expected int."
+#             )
+#         if not (0 <= score <= 100):
+#             raise InvalidEmployeeDataError(
+#                 f"Record at index {idx} has invalid 'performance_score': "
+#                 f"expected 0–100, got {score}."
+#             )
+
+#         normalized.append(
+#             {
+#                 "name": name.strip(),
+#                 "department": department.strip(),
+#                 "salary": float(salary),
+#                 "performance_score": score,
+#             }
+#         )
+
+#     return normalized
+
+
+# def analyze_employees(employees: list[dict]) -> dict[str, Any]:
+#     """
+#     Analyze employee performance records and return summary metrics.
+
+#     Does not mutate the input list or its dictionaries.
+#     Raises InvalidEmployeeDataError if any record is malformed or contains invalid values.
+#     """
+#     records = _validate_and_normalize_employees(employees)
+
+#     total_employees = len(records)
+#     if total_employees == 0:
+#         return {
+#             "total_employees": 0,
+#             "average_salary": 0.0,
+#             "top_performers": [],
+#             "highest_performance_score": None,
+#             "top_department": None,
+#             "above_75_count": 0,
+#             "below_40_count": 0,
+#             "department_average_scores": {},
+#         }
+
+#     total_salary = sum(emp["salary"] for emp in records)
+#     average_salary = round(total_salary / total_employees, 2)
+
+#     max_score = max(emp["performance_score"] for emp in records)
+#     top_performers = [
+#         emp["name"] for emp in records if emp["performance_score"] == max_score
+#     ]
+
+#     dept_scores: dict[str, list[int]] = defaultdict(list)
+#     above_75_count = 0
+#     below_40_count = 0
+
+#     for emp in records:
+#         score = emp["performance_score"]
+#         dept_scores[emp["department"]].append(score)
+
+#         if score > 75:
+#             above_75_count += 1
+#         if score < 40:
+#             below_40_count += 1
+
+#     department_average_scores: dict[str, float] = {
+#         dept: round(sum(scores) / len(scores), 2)
+#         for dept, scores in dept_scores.items()
+#     }
+
+#     highest_dept_avg = max(department_average_scores.values())
+#     top_departments = [
+#         dept
+#         for dept, avg in department_average_scores.items()
+#         if avg == highest_dept_avg
+#     ]
+#     top_department = (
+#         top_departments[0] if len(top_departments) == 1 else top_departments
+#     )
+
+#     return {
+#         "total_employees": total_employees,
+#         "average_salary": average_salary,
+#         "top_performers": top_performers,
+#         "highest_performance_score": max_score,
+#         "top_department": top_department,
+#         "above_75_count": above_75_count,
+#         "below_40_count": below_40_count,
+#         "department_average_scores": department_average_scores,
+#     }
+
+
+
+# # q2 programme - 
+
+
+
+# from collections import defaultdict
+# from typing import Any
+
+
+# class InvalidSalesDataError(ValueError):
+#     """Raised when a sales record is missing fields or has invalid values."""
+
+
+# def _validate_and_normalize_sales(sales: Any) -> list[dict[str, Any]]:
+#     """Validate input and return a new list of normalized records without mutating input."""
+#     if not isinstance(sales, list):
+#         raise InvalidSalesDataError("sales must be a list of dictionaries.")
+
+#     required_fields = ("product", "category", "quantity", "unit_price")
+#     normalized: list[dict[str, Any]] = []
+
+#     for idx, record in enumerate(sales):
+#         if not isinstance(record, dict):
+#             raise InvalidSalesDataError(f"Record at index {idx} must be a dict.")
+
+#         for field in required_fields:
+#             if field not in record:
+#                 raise InvalidSalesDataError(
+#                     f"Record at index {idx} is missing required field '{field}'."
+#                 )
+
+#         product = record["product"]
+#         category = record["category"]
+#         quantity = record["quantity"]
+#         unit_price = record["unit_price"]
+
+#         if not isinstance(product, str) or not product.strip():
+#             raise InvalidSalesDataError(
+#                 f"Record at index {idx} has invalid 'product': expected non-empty str."
+#             )
+
+#         if not isinstance(category, str) or not category.strip():
+#             raise InvalidSalesDataError(
+#                 f"Record at index {idx} has invalid 'category': expected non-empty str."
+#             )
+
+#         # Reject bool explicitly since bool is a subclass of int in Python
+#         if isinstance(quantity, bool) or not isinstance(quantity, int):
+#             raise InvalidSalesDataError(
+#                 f"Record at index {idx} has invalid 'quantity': expected int."
+#             )
+#         if quantity <= 0:
+#             raise InvalidSalesDataError(
+#                 f"Record at index {idx} has invalid 'quantity': must be greater than 0."
+#             )
+
+#         if isinstance(unit_price, bool) or not isinstance(unit_price, (int, float)):
+#             raise InvalidSalesDataError(
+#                 f"Record at index {idx} has invalid 'unit_price': expected int or float."
+#             )
+#         if unit_price < 0:
+#             raise InvalidSalesDataError(
+#                 f"Record at index {idx} has invalid 'unit_price': cannot be negative."
+#             )
+
+#         clean_product = product.strip()
+#         clean_category = category.strip()
+#         clean_price = float(unit_price)
+
+#         normalized.append(
+#             {
+#                 "product": clean_product,
+#                 "category": clean_category,
+#                 "quantity": quantity,
+#                 "unit_price": clean_price,
+#                 "revenue": round(quantity * clean_price, 6),
+#             }
+#         )
+
+#     return normalized
+
+
+# def _resolve_top(totals: dict[str, Any]) -> str | list[str] | None:
+#     """Return single key on a unique maximum, list on a tie, or None if empty."""
+#     if not totals:
+#         return None
+#     max_val = max(totals.values())
+#     winners = [key for key, val in totals.items() if val == max_val]
+#     return winners[0] if len(winners) == 1 else winners
+
+
+# def analyze_sales(sales: list[dict]) -> dict[str, Any]:
+#     """
+#     Analyze product sales records and return aggregated summary metrics.
+
+#     Does not mutate the input list or its dictionaries.
+#     Raises InvalidSalesDataError if any record is malformed or contains invalid values.
+#     """
+#     records = _validate_and_normalize_sales(sales)
+
+#     total_records = len(records)
+#     if total_records == 0:
+#         return {
+#             "total_records": 0,
+#             "total_units_sold": 0,
+#             "total_revenue": 0.0,
+#             "best_selling_product": None,
+#             "highest_revenue_product": None,
+#             "top_category_by_revenue": None,
+#             "average_revenue_per_record": 0.0,
+#             "category_revenue": {},
+#         }
+
+#     total_units_sold = 0
+#     total_revenue_raw = 0.0
+
+#     product_units: dict[str, int] = defaultdict(int)
+#     product_revenue: dict[str, float] = defaultdict(float)
+#     category_revenue_raw: dict[str, float] = defaultdict(float)
+
+#     for rec in records:
+#         product = rec["product"]
+#         category = rec["category"]
+#         qty = rec["quantity"]
+#         rev = rec["revenue"]
+
+#         total_units_sold += qty
+#         total_revenue_raw += rev
+
+#         product_units[product] += qty
+#         product_revenue[product] += rev
+#         category_revenue_raw[category] += rev
+
+#     total_revenue = round(total_revenue_raw, 2)
+#     average_revenue_per_record = round(total_revenue_raw / total_records, 2)
+
+#     category_revenue = {
+#         cat: round(rev, 2) for cat, rev in category_revenue_raw.items()
+#     }
+#     rounded_product_revenue = {
+#         prod: round(rev, 2) for prod, rev in product_revenue.items()
+#     }
+
+#     return {
+#         "total_records": total_records,
+#         "total_units_sold": total_units_sold,
+#         "total_revenue": total_revenue,
+#         "best_selling_product": _resolve_top(dict(product_units)),
+#         "highest_revenue_product": _resolve_top(rounded_product_revenue),
+#         "top_category_by_revenue": _resolve_top(category_revenue),
+#         "average_revenue_per_record": average_revenue_per_record,
+#         "category_revenue": category_revenue,
+#     }
