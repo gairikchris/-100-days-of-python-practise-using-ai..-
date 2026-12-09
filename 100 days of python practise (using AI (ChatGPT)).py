@@ -13547,6 +13547,8 @@
 #     }
 
 
+# q2 programme - 
+
 #     from collections import defaultdict
 # import math
 # from typing import Any, Iterable
