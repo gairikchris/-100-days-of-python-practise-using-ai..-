@@ -1,0 +1,272 @@
+# Day #173 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# from collections import defaultdict
+# import math
+# from typing import Any, Iterable
+
+
+# class EmployeeValidationError(ValueError):
+#     """Raised when an employee record fails schema or value validation."""
+
+
+# def _is_valid_number(value: Any) -> bool:
+#     """Return True for finite int/float values, excluding booleans and NaN/inf."""
+#     return (
+#         isinstance(value, (int, float))
+#         and not isinstance(value, bool)
+#         and math.isfinite(value)
+#     )
+
+
+# def _validate_employee(record: Any, index: int) -> dict[str, Any]:
+#     """Validate a single employee record and return a normalized copy."""
+#     if not isinstance(record, dict):
+#         raise EmployeeValidationError(
+#             f"Record at index {index} must be a dict, got {type(record).__name__}."
+#         )
+
+#     required_fields = ("name", "department", "salary", "performance")
+#     for field in required_fields:
+#         if field not in record:
+#             raise EmployeeValidationError(
+#                 f"Record at index {index} is missing required field '{field}'."
+#             )
+
+#     name = record["name"]
+#     if not isinstance(name, str) or not name.strip():
+#         raise EmployeeValidationError(
+#             f"Record at index {index} has an invalid 'name': {name!r}."
+#         )
+
+#     department = record["department"]
+#     if not isinstance(department, str) or not department.strip():
+#         raise EmployeeValidationError(
+#             f"Record at index {index} has an invalid 'department': {department!r}."
+#         )
+
+#     salary = record["salary"]
+#     if not _is_valid_number(salary) or salary <= 0:
+#         raise EmployeeValidationError(
+#             f"Record at index {index} ('{name}') has an invalid 'salary': {salary!r}."
+#         )
+
+#     performance = record["performance"]
+#     if not _is_valid_number(performance):
+#         raise EmployeeValidationError(
+#             f"Record at index {index} ('{name}') has an invalid 'performance' score: {performance!r}."
+#         )
+
+#     return {
+#         "name": name.strip(),
+#         "department": department.strip(),
+#         "salary": float(salary),
+#         "performance": float(performance),
+#     }
+
+
+# def analyze_employees(employees: Iterable[dict[str, Any]]) -> dict[str, Any]:
+#     """
+#     Analyze employee salary and performance metrics without mutating input.
+
+#     Raises:
+#         EmployeeValidationError: If any record is malformed or contains invalid values.
+#     """
+#     # Materialize and validate every record first so we never mutate or partially succeed
+#     # on invalid input, and iterators/generators are safely consumed once.
+#     validated_records = [
+#         _validate_employee(record, idx) for idx, record in enumerate(employees)
+#     ]
+
+#     total_employees = len(validated_records)
+#     if total_employees == 0:
+#         return {
+#             "total_employees": 0,
+#             "average_salary": None,
+#             "department_average_salary": {},
+#             "highest_performance_employee": None,
+#             "performance_at_least_7_count": 0,
+#             "highest_average_salary_department": None,
+#         }
+
+#     total_salary = 0.0
+#     dept_totals: dict[str, float] = defaultdict(float)
+#     dept_counts: dict[str, int] = defaultdict(int)
+
+#     top_employee = validated_records[0]
+#     high_performers_count = 0
+
+#     for emp in validated_records:
+#         salary = emp["salary"]
+#         perf = emp["performance"]
+#         dept = emp["department"]
+
+#         total_salary += salary
+#         dept_totals[dept] += salary
+#         dept_counts[dept] += 1
+
+#         if perf >= 7:
+#             high_performers_count += 1
+
+#         # Strict '>' keeps the first employee encountered on ties
+#         if perf > top_employee["performance"]:
+#             top_employee = emp
+
+#     average_salary = round(total_salary / total_employees, 2)
+
+#     department_average_salary = {
+#         dept: round(dept_totals[dept] / dept_counts[dept], 2)
+#         for dept in dept_totals
+#     }
+
+#     top_dept: str | None = None
+#     top_dept_avg = float("-inf")
+#     for dept, avg_sal in department_average_salary.items():
+#         # Strict '>' keeps the first department encountered on ties
+#         if avg_sal > top_dept_avg:
+#             top_dept_avg = avg_sal
+#             top_dept = dept
+
+#     return {
+#         "total_employees": total_employees,
+#         "average_salary": average_salary,
+#         "department_average_salary": department_average_salary,
+#         "highest_performance_employee": dict(top_employee),
+#         "performance_at_least_7_count": high_performers_count,
+#         "highest_average_salary_department": top_dept,
+#     }
+
+
+#     # q2 programme - 
+
+#     from collections import defaultdict
+# import math
+# from typing import Any, Iterable
+
+
+# class TransactionValidationError(ValueError):
+#     """Raised when a transaction record fails schema or value validation."""
+
+
+# def _is_valid_number(value: Any) -> bool:
+#     """Return True for finite int/float values, excluding booleans and NaN/inf."""
+#     return (
+#         isinstance(value, (int, float))
+#         and not isinstance(value, bool)
+#         and math.isfinite(value)
+#     )
+
+
+# def _validate_transaction(record: Any, index: int) -> dict[str, Any]:
+#     """Validate a single transaction record and return a normalized copy."""
+#     if not isinstance(record, dict):
+#         raise TransactionValidationError(
+#             f"Record at index {index} must be a dict, got {type(record).__name__}."
+#         )
+
+#     for field in ("user", "type", "amount"):
+#         if field not in record:
+#             raise TransactionValidationError(
+#                 f"Record at index {index} is missing required field '{field}'."
+#             )
+
+#     user = record["user"]
+#     if not isinstance(user, str) or not user.strip():
+#         raise TransactionValidationError(
+#             f"Record at index {index} has an invalid 'user': {user!r}."
+#         )
+
+#     tx_type = record["type"]
+#     if not isinstance(tx_type, str) or tx_type.strip() not in ("income", "expense"):
+#         raise TransactionValidationError(
+#             f"Record at index {index} has an invalid 'type': {tx_type!r}. "
+#             "Expected 'income' or 'expense'."
+#         )
+
+#     amount = record["amount"]
+#     if not _is_valid_number(amount) or amount < 0:
+#         raise TransactionValidationError(
+#             f"Record at index {index} for user '{user.strip()}' has an invalid 'amount': {amount!r}."
+#         )
+
+#     return {
+#         "user": user.strip(),
+#         "type": tx_type.strip(),
+#         "amount": float(amount),
+#     }
+
+
+# def analyze_transactions(transactions: Iterable[dict[str, Any]]) -> dict[str, Any]:
+#     """
+#     Analyze income and expense transactions without mutating input.
+
+#     Raises:
+#         TransactionValidationError: If any record is malformed or contains invalid values.
+#     """
+#     validated = [
+#         _validate_transaction(record, idx) for idx, record in enumerate(transactions)
+#     ]
+
+#     if not validated:
+#         return {
+#             "total_income": 0.0,
+#             "total_expenses": 0.0,
+#             "net_balance": 0.0,
+#             "user_net_balance": {},
+#             "highest_spending_user": None,
+#             "income_count": 0,
+#             "expense_count": 0,
+#             "expense_to_income_percentage": None,
+#         }
+
+#     total_income = 0.0
+#     total_expenses = 0.0
+#     income_count = 0
+#     expense_count = 0
+
+#     user_net: dict[str, float] = defaultdict(float)
+#     user_spending: dict[str, float] = defaultdict(float)
+
+#     for tx in validated:
+#         user = tx["user"]
+#         tx_type = tx["type"]
+#         amount = tx["amount"]
+
+#         # Ensure users with only income or only expenses appear in user_net
+#         _ = user_net[user]
+
+#         if tx_type == "income":
+#             total_income += amount
+#             income_count += 1
+#             user_net[user] += amount
+#         else:
+#             total_expenses += amount
+#             expense_count += 1
+#             user_net[user] -= amount
+#             user_spending[user] += amount
+
+#     highest_spending_user: str | None = None
+#     max_spending = 0.0
+#     for user, spent in user_spending.items():
+#         # Only users with expenses have spending; strict '>' breaks ties by first occurrence
+#         if spent > max_spending:
+#             max_spending = spent
+#             highest_spending_user = user
+
+#     expense_percentage: float | None = (
+#         round((total_expenses / total_income) * 100, 2) if total_income > 0 else None
+#     )
+
+#     return {
+#         "total_income": round(total_income, 2),
+#         "total_expenses": round(total_expenses, 2),
+#         "net_balance": round(total_income - total_expenses, 2),
+#         "user_net_balance": {
+#             user: round(balance, 2) for user, balance in user_net.items()
+#         },
+#         "highest_spending_user": highest_spending_user,
+#         "income_count": income_count,
+#         "expense_count": expense_count,
+#         "expense_to_income_percentage": expense_percentage,
+#     }
