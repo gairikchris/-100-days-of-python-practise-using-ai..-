@@ -13665,3 +13665,122 @@
 #         "expense_count": expense_count,
 #         "expense_to_income_percentage": expense_percentage,
 #     }
+
+# Day #174 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# def analyze_grades(grades: list[int]) -> dict:
+#     # Reject non-int (including bool, since bool is a subclass of int in Python)
+#     # and values outside the valid [0, 100] range without mutating `grades`.
+#     for grade in grades:
+#         if isinstance(grade, bool) or not isinstance(grade, int):
+#             raise ValueError(f"Invalid grade type: {grade!r}. Expected an integer.")
+#         if grade < 0 or grade > 100:
+#             raise ValueError(f"Invalid grade: {grade}. Must be between 0 and 100.")
+
+#     total_students = len(grades)
+
+#     if total_students == 0:
+#         return {
+#             "highest": None,
+#             "lowest": None,
+#             "average": 0.0,
+#             "passed": 0,
+#             "failed": 0,
+#             "total_students": 0,
+#         }
+
+#     highest = max(grades)
+#     lowest = min(grades)
+#     average = round(sum(grades) / total_students, 2)
+#     passed = sum(1 for grade in grades if grade >= 40)
+#     failed = total_students - passed
+
+#     return {
+#         "highest": highest,
+#         "lowest": lowest,
+#         "average": average,
+#         "passed": passed,
+#         "failed": failed,
+#         "total_students": total_students,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_grades = [85, 92, 35, 67, 28, 100, 45]
+#     print(analyze_grades(sample_grades))
+#     # {'highest': 100, 'lowest': 28, 'average': 64.57, 'passed': 5, 'failed': 2, 'total_students': 7}
+
+
+
+# # q2 programme - 
+
+# def manage_inventory(inventory: dict) -> dict:
+#     if not isinstance(inventory, dict):
+#         raise ValueError("Invalid inventory: expected a dictionary.")
+
+#     total_products = len(inventory)
+
+#     if total_products == 0:
+#         return {
+#             "total_inventory_value": 0,
+#             "most_expensive_product": None,
+#             "highest_quantity_product": None,
+#             "total_products": 0,
+#             "average_price": 0.0,
+#         }
+
+#     total_inventory_value = 0
+#     total_price = 0
+
+#     most_expensive_product = None
+#     highest_price = None
+
+#     highest_quantity_product = None
+#     highest_quantity = None
+
+#     for product, details in inventory.items():
+#         if not isinstance(details, dict) or "price" not in details or "quantity" not in details:
+#             raise ValueError(f"Invalid structure for product {product!r}: expected 'price' and 'quantity'.")
+
+#         price = details["price"]
+#         quantity = details["quantity"]
+
+#         # Reject booleans (subclass of int in Python), non-numeric values, or negatives
+#         if isinstance(price, bool) or not isinstance(price, (int, float)) or price < 0:
+#             raise ValueError(f"Invalid price for {product!r}: {price!r}. Must be a non-negative number.")
+#         if isinstance(quantity, bool) or not isinstance(quantity, (int, float)) or quantity < 0:
+#             raise ValueError(f"Invalid quantity for {product!r}: {quantity!r}. Must be a non-negative number.")
+
+#         total_inventory_value += price * quantity
+#         total_price += price
+
+#         if highest_price is None or price > highest_price:
+#             highest_price = price
+#             most_expensive_product = product
+
+#         if highest_quantity is None or quantity > highest_quantity:
+#             highest_quantity = quantity
+#             highest_quantity_product = product
+
+#     average_price = round(total_price / total_products, 2)
+
+#     return {
+#         "total_inventory_value": total_inventory_value,
+#         "most_expensive_product": most_expensive_product,
+#         "highest_quantity_product": highest_quantity_product,
+#         "total_products": total_products,
+#         "average_price": average_price,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_inventory = {
+#         "Laptop": {"price": 50000, "quantity": 5},
+#         "Mouse": {"price": 500, "quantity": 20},
+#         "Keyboard": {"price": 1500, "quantity": 10},
+#         "Monitor": {"price": 12000, "quantity": 8},
+#     }
+#     print(manage_inventory(sample_inventory))
+#     # {'total_inventory_value': 362500, 'most_expensive_product': 'Laptop', 'highest_quantity_product': 'Mouse', 'total_products': 4, 'average_price': 16000.0}
