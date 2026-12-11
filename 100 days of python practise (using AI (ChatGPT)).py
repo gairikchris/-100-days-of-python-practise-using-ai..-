@@ -13784,3 +13784,755 @@
 #     }
 #     print(manage_inventory(sample_inventory))
 #     # {'total_inventory_value': 362500, 'most_expensive_product': 'Laptop', 'highest_quantity_product': 'Mouse', 'total_products': 4, 'average_price': 16000.0}
+
+
+
+
+
+# Day #175 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# from collections import defaultdict
+# from datetime import datetime
+# import math
+# from typing import Any
+
+
+# REQUIRED_FIELDS = {
+#     "transaction_id",
+#     "user_id",
+#     "amount",
+#     "transaction_type",
+#     "category",
+#     "timestamp",
+# }
+# VALID_TRANSACTION_TYPES = {"credit", "debit"}
+
+
+# def _parse_timestamp(raw_ts: Any) -> datetime:
+#     """Parse timestamp string into a datetime object."""
+#     if not isinstance(raw_ts, str) or not raw_ts.strip():
+#         raise ValueError("Timestamp must be a non-empty string.")
+#     text = raw_ts.strip()
+#     try:
+#         return datetime.strptime(text, "%Y-%m-%d %H:%M:%S")
+#     except ValueError:
+#         # Support ISO-8601 strings if provided
+#         try:
+#             return datetime.fromisoformat(text)
+#         except ValueError as exc:
+#             raise ValueError(f"Invalid timestamp format: '{raw_ts}'") from exc
+
+
+# def _validate_record(
+#     record: Any,
+#     index: int,
+#     seen_ids: set[str],
+# ) -> tuple[bool, dict[str, Any] | None, dict[str, Any] | None]:
+#     """
+#     Validate a single transaction record without mutating input.
+
+#     Returns (is_valid, normalized_record, rejection_info).
+#     """
+#     if not isinstance(record, dict):
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": None,
+#             "reason": "Record must be a dictionary.",
+#         }
+
+#     missing = REQUIRED_FIELDS - record.keys()
+#     if missing:
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": record.get("transaction_id"),
+#             "reason": f"Missing required fields: {sorted(missing)}",
+#         }
+
+#     tx_id = record["transaction_id"]
+#     if not isinstance(tx_id, str) or not tx_id.strip():
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": tx_id,
+#             "reason": "transaction_id must be a non-empty string.",
+#         }
+#     tx_id = tx_id.strip()
+
+#     if tx_id in seen_ids:
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": tx_id,
+#             "reason": f"Duplicate transaction_id: '{tx_id}'",
+#         }
+
+#     user_id = record["user_id"]
+#     if not isinstance(user_id, str) or not user_id.strip():
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": tx_id,
+#             "reason": "user_id must be a non-empty string.",
+#         }
+#     user_id = user_id.strip()
+
+#     category = record["category"]
+#     if not isinstance(category, str) or not category.strip():
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": tx_id,
+#             "reason": "category must be a non-empty string.",
+#         }
+#     category = category.strip().lower()
+
+#     tx_type = record["transaction_type"]
+#     if not isinstance(tx_type, str) or tx_type.strip().lower() not in VALID_TRANSACTION_TYPES:
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": tx_id,
+#             "reason": f"Invalid transaction_type: '{tx_type}'",
+#         }
+#     tx_type = tx_type.strip().lower()
+
+#     raw_amount = record["amount"]
+#     if isinstance(raw_amount, bool) or not isinstance(raw_amount, (int, float)):
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": tx_id,
+#             "reason": "amount must be a numeric value.",
+#         }
+#     amount = float(raw_amount)
+#     if not math.isfinite(amount) or amount < 0.0:
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": tx_id,
+#             "reason": f"Invalid amount: {raw_amount}",
+#         }
+
+#     try:
+#         parsed_dt = _parse_timestamp(record["timestamp"])
+#     except ValueError as exc:
+#         return False, None, {
+#             "index": index,
+#             "transaction_id": tx_id,
+#             "reason": str(exc),
+#         }
+
+#     seen_ids.add(tx_id)
+#     normalized = {
+#         "transaction_id": tx_id,
+#         "user_id": user_id,
+#         "amount": amount,
+#         "transaction_type": tx_type,
+#         "category": category,
+#         "timestamp": parsed_dt,
+#         "date": parsed_dt.strftime("%Y-%m-%d"),
+#     }
+#     return True, normalized, None
+
+
+# def _compute_financial_stats(valid_txs: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Calculate overall credit/debit totals, net balance, average, and extremes."""
+#     total_credits = 0.0
+#     total_debits = 0.0
+#     total_amount = 0.0
+
+#     highest_tx = valid_txs[0]
+#     lowest_tx = valid_txs[0]
+
+#     for tx in valid_txs:
+#         amt = tx["amount"]
+#         total_amount += amt
+
+#         if tx["transaction_type"] == "credit":
+#             total_credits += amt
+#         else:
+#             total_debits += amt
+
+#         if amt > highest_tx["amount"]:
+#             highest_tx = tx
+#         if amt < lowest_tx["amount"]:
+#             lowest_tx = tx
+
+#     count = len(valid_txs)
+#     avg_amount = total_amount / count
+#     net_balance = total_credits - total_debits
+
+#     return {
+#         "total_credits": round(total_credits, 2),
+#         "total_debits": round(total_debits, 2),
+#         "net_balance": round(net_balance, 2),
+#         "average_transaction_amount": round(avg_amount, 2),
+#         "highest_transaction": {
+#             "transaction_id": highest_tx["transaction_id"],
+#             "amount": round(highest_tx["amount"], 2),
+#             "transaction_type": highest_tx["transaction_type"],
+#         },
+#         "lowest_transaction": {
+#             "transaction_id": lowest_tx["transaction_id"],
+#             "amount": round(lowest_tx["amount"], 2),
+#             "transaction_type": lowest_tx["transaction_type"],
+#         },
+#     }
+
+
+# def _compute_user_analytics(valid_txs: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Compute per-user credits, debits, net balance, and top net-balance user."""
+#     credits_by_user: dict[str, float] = defaultdict(float)
+#     debits_by_user: dict[str, float] = defaultdict(float)
+
+#     for tx in valid_txs:
+#         uid = tx["user_id"]
+#         if tx["transaction_type"] == "credit":
+#             credits_by_user[uid] += tx["amount"]
+#         else:
+#             debits_by_user[uid] += tx["amount"]
+
+#     all_users = sorted(set(credits_by_user.keys()) | set(debits_by_user.keys()))
+#     users_report: dict[str, dict[str, float]] = {}
+#     highest_user: str | None = None
+#     highest_net = float("-inf")
+
+#     for uid in all_users:
+#         c = credits_by_user[uid]
+#         d = debits_by_user[uid]
+#         net = c - d
+#         users_report[uid] = {
+#             "total_credits": round(c, 2),
+#             "total_debits": round(d, 2),
+#             "net_balance": round(net, 2),
+#         }
+#         if net > highest_net:
+#             highest_net = net
+#             highest_user = uid
+
+#     return {
+#         "by_user": users_report,
+#         "highest_net_balance_user": highest_user,
+#         "highest_net_balance": round(highest_net, 2) if highest_user is not None else 0.0,
+#     }
+
+
+# def _compute_category_analytics(valid_txs: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Compute debit spending per category, percentage share, and top category."""
+#     spending_by_cat: dict[str, float] = defaultdict(float)
+#     total_spending = 0.0
+
+#     for tx in valid_txs:
+#         if tx["transaction_type"] == "debit":
+#             cat = tx["category"]
+#             amt = tx["amount"]
+#             spending_by_cat[cat] += amt
+#             total_spending += amt
+
+#     categories_report: dict[str, dict[str, float]] = {}
+#     top_category: str | None = None
+#     top_spend = -1.0
+
+#     for cat in sorted(spending_by_cat.keys()):
+#         spend = spending_by_cat[cat]
+#         pct = (spend / total_spending * 100.0) if total_spending > 0 else 0.0
+#         categories_report[cat] = {
+#             "total_spending": round(spend, 2),
+#             "percentage_of_spending": round(pct, 2),
+#         }
+#         if spend > top_spend:
+#             top_spend = spend
+#             top_category = cat
+
+#     return {
+#         "total_spending": round(total_spending, 2),
+#         "by_category": categories_report,
+#         "most_expensive_category": top_category,
+#     }
+
+
+# def _compute_temporal_analytics(valid_txs: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Group transactions by YYYY-MM-DD, compute daily net balance and top volume date."""
+#     volume_by_date: dict[str, float] = defaultdict(float)
+#     credits_by_date: dict[str, float] = defaultdict(float)
+#     debits_by_date: dict[str, float] = defaultdict(float)
+#     count_by_date: dict[str, int] = defaultdict(int)
+
+#     for tx in valid_txs:
+#         day = tx["date"]
+#         amt = tx["amount"]
+#         volume_by_date[day] += amt
+#         count_by_date[day] += 1
+#         if tx["transaction_type"] == "credit":
+#             credits_by_date[day] += amt
+#         else:
+#             debits_by_date[day] += amt
+
+#     dates_report: dict[str, dict[str, Any]] = {}
+#     highest_vol_date: str | None = None
+#     highest_vol = -1.0
+
+#     for day in sorted(volume_by_date.keys()):
+#         vol = volume_by_date[day]
+#         net = credits_by_date[day] - debits_by_date[day]
+#         dates_report[day] = {
+#             "transaction_count": count_by_date[day],
+#             "transaction_volume": round(vol, 2),
+#             "net_balance": round(net, 2),
+#         }
+#         if vol > highest_vol:
+#             highest_vol = vol
+#             highest_vol_date = day
+
+#     return {
+#         "by_date": dates_report,
+#         "highest_volume_date": highest_vol_date,
+#         "highest_transaction_volume": round(highest_vol, 2) if highest_vol_date else 0.0,
+#     }
+
+
+# def _detect_anomalies(valid_txs: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Flag transactions with amount > mean + 3 * std_dev."""
+#     count = len(valid_txs)
+#     mean = sum(tx["amount"] for tx in valid_txs) / count
+#     variance = sum((tx["amount"] - mean) ** 2 for tx in valid_txs) / count
+#     std_dev = math.sqrt(variance)
+#     threshold = mean + 3.0 * std_dev
+
+#     suspicious_ids = [
+#         tx["transaction_id"]
+#         for tx in valid_txs
+#         if std_dev > 0 and tx["amount"] > threshold
+#     ]
+
+#     return {
+#         "mean": round(mean, 2),
+#         "std_dev": round(std_dev, 2),
+#         "threshold": round(threshold, 2),
+#         "suspicious_transaction_ids": suspicious_ids,
+#     }
+
+
+# def analyze_transactions(transactions: list[dict]) -> dict:
+#     """
+#     Validate and analyze transaction records, returning a deterministic report.
+
+#     Raises TypeError if `transactions` is not a list.
+#     """
+#     if not isinstance(transactions, list):
+#         raise TypeError("transactions must be a list of dictionaries.")
+
+#     seen_ids: set[str] = set()
+#     valid_txs: list[dict[str, Any]] = []
+#     rejected_txs: list[dict[str, Any]] = []
+
+#     for idx, item in enumerate(transactions):
+#         is_valid, normalized, rejection = _validate_record(item, idx, seen_ids)
+#         if is_valid and normalized is not None:
+#             valid_txs.append(normalized)
+#         elif rejection is not None:
+#             rejected_txs.append(rejection)
+
+#     if not valid_txs:
+#         return {
+#             "counts": {
+#                 "input_total": len(transactions),
+#                 "valid": 0,
+#                 "rejected": len(rejected_txs),
+#             },
+#             "financial_statistics": {
+#                 "total_credits": 0.0,
+#                 "total_debits": 0.0,
+#                 "net_balance": 0.0,
+#                 "average_transaction_amount": 0.0,
+#                 "highest_transaction": None,
+#                 "lowest_transaction": None,
+#             },
+#             "user_analytics": {
+#                 "by_user": {},
+#                 "highest_net_balance_user": None,
+#                 "highest_net_balance": 0.0,
+#             },
+#             "category_analytics": {
+#                 "total_spending": 0.0,
+#                 "by_category": {},
+#                 "most_expensive_category": None,
+#             },
+#             "temporal_analytics": {
+#                 "by_date": {},
+#                 "highest_volume_date": None,
+#                 "highest_transaction_volume": 0.0,
+#             },
+#             "anomalies": {
+#                 "mean": 0.0,
+#                 "std_dev": 0.0,
+#                 "threshold": 0.0,
+#                 "suspicious_transaction_ids": [],
+#             },
+#             "rejected_transactions": rejected_txs,
+#         }
+
+#     return {
+#         "counts": {
+#             "input_total": len(transactions),
+#             "valid": len(valid_txs),
+#             "rejected": len(rejected_txs),
+#         },
+#         "financial_statistics": _compute_financial_stats(valid_txs),
+#         "user_analytics": _compute_user_analytics(valid_txs),
+#         "category_analytics": _compute_category_analytics(valid_txs),
+#         "temporal_analytics": _compute_temporal_analytics(valid_txs),
+#         "anomalies": _detect_anomalies(valid_txs),
+#         "rejected_transactions": rejected_txs,
+#     }
+
+
+
+
+
+
+
+
+
+# # q2 programme - 
+
+# from collections import defaultdict, deque
+# import heapq
+# import math
+# from typing import Any
+
+
+# REQUIRED_TASK_FIELDS = {"task_id", "duration", "priority", "dependencies"}
+
+
+# class InvalidTaskError(ValueError):
+#     """Raised when a task record has missing or invalid fields or duplicate IDs."""
+
+
+# class MissingDependencyError(ValueError):
+#     """Raised when a task references a dependency ID that does not exist."""
+
+
+# class CircularDependencyError(ValueError):
+#     """Raised when the task dependency graph contains one or more cycles."""
+
+
+# def _validate_and_build_graph(
+#     tasks: list[dict[str, Any]],
+# ) -> tuple[
+#     dict[str, dict[str, Any]],
+#     dict[str, list[str]],
+#     dict[str, list[str]],
+#     dict[str, int],
+# ]:
+#     """
+#     Validate task records and build adjacency lists without mutating inputs.
+
+#     Returns:
+#         task_map: task_id -> normalized task info
+#         dependents: dep_id -> list of task_ids that depend on dep_id
+#         prerequisites: task_id -> list of unique dependency IDs for task_id
+#         in_degree: task_id -> number of unmet prerequisites
+#     """
+#     if not isinstance(tasks, list):
+#         raise InvalidTaskError("tasks must be a list of dictionaries.")
+
+#     task_map: dict[str, dict[str, Any]] = {}
+#     prerequisites: dict[str, list[str]] = {}
+#     dependents: dict[str, list[str]] = defaultdict(list)
+#     in_degree: dict[str, int] = {}
+
+#     # Pass 1: validate individual task schemas and reject duplicate IDs
+#     for idx, raw_task in enumerate(tasks):
+#         if not isinstance(raw_task, dict):
+#             raise InvalidTaskError(f"Task at index {idx} must be a dictionary.")
+
+#         missing = REQUIRED_TASK_FIELDS - raw_task.keys()
+#         if missing:
+#             raise InvalidTaskError(
+#                 f"Task at index {idx} is missing required fields: {sorted(missing)}"
+#             )
+
+#         task_id = raw_task["task_id"]
+#         if not isinstance(task_id, str) or not task_id.strip():
+#             raise InvalidTaskError(
+#                 f"Task at index {idx} has an invalid task_id: {task_id!r}"
+#             )
+#         task_id = task_id.strip()
+
+#         if task_id in task_map:
+#             raise InvalidTaskError(f"Duplicate task_id detected: '{task_id}'")
+
+#         raw_duration = raw_task["duration"]
+#         if isinstance(raw_duration, bool) or not isinstance(raw_duration, (int, float)):
+#             raise InvalidTaskError(
+#                 f"Task '{task_id}' has a non-numeric duration: {raw_duration!r}"
+#             )
+#         duration = float(raw_duration)
+#         if not math.isfinite(duration) or duration <= 0:
+#             raise InvalidTaskError(
+#                 f"Task '{task_id}' duration must be a positive finite number, got {raw_duration!r}"
+#             )
+
+#         raw_priority = raw_task["priority"]
+#         if isinstance(raw_priority, bool) or not isinstance(raw_priority, (int, float)):
+#             raise InvalidTaskError(
+#                 f"Task '{task_id}' has a non-numeric priority: {raw_priority!r}"
+#             )
+#         if isinstance(raw_priority, float) and not raw_priority.is_integer():
+#             raise InvalidTaskError(
+#                 f"Task '{task_id}' priority must be an integer, got {raw_priority!r}"
+#             )
+#         if not math.isfinite(float(raw_priority)):
+#             raise InvalidTaskError(
+#                 f"Task '{task_id}' priority must be finite, got {raw_priority!r}"
+#             )
+#         priority = int(raw_priority)
+
+#         raw_deps = raw_task["dependencies"]
+#         if not isinstance(raw_deps, list):
+#             raise InvalidTaskError(
+#                 f"Task '{task_id}' dependencies must be a list."
+#             )
+
+#         clean_deps: list[str] = []
+#         seen_deps: set[str] = set()
+#         for dep in raw_deps:
+#             if not isinstance(dep, str) or not dep.strip():
+#                 raise InvalidTaskError(
+#                     f"Task '{task_id}' contains an invalid dependency ID: {dep!r}"
+#                 )
+#             dep_id = dep.strip()
+#             if dep_id == task_id:
+#                 raise CircularDependencyError(
+#                     f"Task '{task_id}' cannot depend on itself."
+#                 )
+#             if dep_id not in seen_deps:
+#                 seen_deps.add(dep_id)
+#                 clean_deps.append(dep_id)
+
+#         task_map[task_id] = {
+#             "task_id": task_id,
+#             "duration": duration,
+#             "priority": priority,
+#             "dependencies": clean_deps,
+#         }
+#         prerequisites[task_id] = clean_deps
+#         in_degree[task_id] = len(clean_deps)
+
+#     # Pass 2: verify all referenced dependencies exist and populate adjacency list
+#     for task_id, deps in prerequisites.items():
+#         for dep_id in deps:
+#             if dep_id not in task_map:
+#                 raise MissingDependencyError(
+#                     f"Task '{task_id}' depends on nonexistent task '{dep_id}'."
+#                 )
+#             dependents[dep_id].append(task_id)
+
+#     for dep_id in dependents:
+#         dependents[dep_id].sort()
+
+#     return task_map, dependents, prerequisites, in_degree
+
+
+# def _resolve_execution_order(
+#     task_map: dict[str, dict[str, Any]],
+#     dependents: dict[str, list[str]],
+#     in_degree: dict[str, int],
+# ) -> list[str]:
+#     """
+#     Non-recursive topological sort using Kahn's algorithm with a priority heap.
+
+#     Higher `priority` values run first; ties break alphabetically by `task_id`.
+#     """
+#     ready_heap: list[tuple[int, str]] = []
+#     for task_id, deg in in_degree.items():
+#         if deg == 0:
+#             heapq.heappush(ready_heap, (-task_map[task_id]["priority"], task_id))
+
+#     current_in_degree = dict(in_degree)
+#     execution_order: list[str] = []
+
+#     while ready_heap:
+#         _, task_id = heapq.heappop(ready_heap)
+#         execution_order.append(task_id)
+
+#         for next_id in dependents.get(task_id, ()):
+#             current_in_degree[next_id] -= 1
+#             if current_in_degree[next_id] == 0:
+#                 heapq.heappush(
+#                     ready_heap, (-task_map[next_id]["priority"], next_id)
+#                 )
+
+#     if len(execution_order) != len(task_map):
+#         remaining = sorted(set(task_map.keys()) - set(execution_order))
+#         raise CircularDependencyError(
+#             f"Circular dependency detected involving tasks: {remaining}"
+#         )
+
+#     return execution_order
+
+
+# def _simulate_execution(
+#     execution_order: list[str],
+#     task_map: dict[str, dict[str, Any]],
+#     dependents: dict[str, list[str]],
+#     prerequisites: dict[str, list[str]],
+# ) -> tuple[dict[str, dict[str, Any]], float, list[str], int]:
+#     """
+#     Simulate earliest start/end times, critical path, and peak concurrency.
+
+#     Returns:
+#         schedule_by_id: per-task timing and critical-path metadata
+#         project_duration: overall completion time
+#         critical_path: ordered list of task_ids on a critical path
+#         max_concurrent_tasks: peak number of tasks running simultaneously
+#     """
+#     earliest_start: dict[str, float] = {}
+#     earliest_finish: dict[str, float] = {}
+
+#     for task_id in execution_order:
+#         deps = prerequisites[task_id]
+#         start_time = max((earliest_finish[d] for d in deps), default=0.0)
+#         finish_time = start_time + task_map[task_id]["duration"]
+#         earliest_start[task_id] = start_time
+#         earliest_finish[task_id] = finish_time
+
+#     project_duration = max(earliest_finish.values(), default=0.0)
+
+#     # Backward pass (iterative via reversed topological order) for latest start/finish
+#     latest_start: dict[str, float] = {}
+#     latest_finish: dict[str, float] = {}
+
+#     for task_id in reversed(execution_order):
+#         succs = dependents.get(task_id, [])
+#         if not succs:
+#             lf = project_duration
+#         else:
+#             lf = min(latest_start[s] for s in succs)
+#         ls = lf - task_map[task_id]["duration"]
+#         latest_finish[task_id] = lf
+#         latest_start[task_id] = ls
+
+#     critical_set: set[str] = set()
+#     for task_id in execution_order:
+#         slack = latest_start[task_id] - earliest_start[task_id]
+#         if abs(slack) <= 1e-9:
+#             critical_set.add(task_id)
+
+#     # Build critical path chain deterministically (highest priority, then task_id)
+#     critical_path: list[str] = []
+#     candidates = [
+#         tid
+#         for tid in critical_set
+#         if abs(earliest_start[tid]) <= 1e-9
+#     ]
+#     while candidates:
+#         candidates.sort(key=lambda tid: (-task_map[tid]["priority"], tid))
+#         current = candidates[0]
+#         critical_path.append(current)
+#         next_cands = [
+#             nxt
+#             for nxt in dependents.get(current, [])
+#             if nxt in critical_set
+#             and abs(earliest_start[nxt] - earliest_finish[current]) <= 1e-9
+#         ]
+#         candidates = next_cands
+
+#     # Compute maximum simultaneous execution using sweep-line events over intervals
+#     events: list[tuple[float, int, str]] = []
+#     for task_id in execution_order:
+#         st = earliest_start[task_id]
+#         ft = earliest_finish[task_id]
+#         if ft > st:
+#             events.append((st, 1, task_id))    # task starts (+1 active)
+#             events.append((ft, -1, task_id))   # task finishes (-1 active)
+
+#     # Process completions (-1) before starts (+1) at the same timestamp
+#     events.sort(key=lambda e: (e[0], e[1], e[2]))
+
+#     active_count = 0
+#     max_concurrent_tasks = 0
+#     for _, delta, _ in events:
+#         active_count += delta
+#         if active_count > max_concurrent_tasks:
+#             max_concurrent_tasks = active_count
+
+#     schedule_by_id: dict[str, dict[str, Any]] = {}
+#     for task_id in execution_order:
+#         st = earliest_start[task_id]
+#         ft = earliest_finish[task_id]
+#         concurrent_with = sorted(
+#             other_id
+#             for other_id in execution_order
+#             if other_id != task_id
+#             and max(st, earliest_start[other_id]) < min(ft, earliest_finish[other_id])
+#         )
+#         schedule_by_id[task_id] = {
+#             "task_id": task_id,
+#             "priority": task_map[task_id]["priority"],
+#             "duration": task_map[task_id]["duration"],
+#             "dependencies": list(prerequisites[task_id]),
+#             "start_time": st,
+#             "completion_time": ft,
+#             "slack": round(latest_start[task_id] - st, 9),
+#             "on_critical_path": task_id in critical_set,
+#             "simultaneous_tasks": concurrent_with,
+#         }
+
+#     return schedule_by_id, project_duration, critical_path, max_concurrent_tasks
+
+
+# def _build_analytics(
+#     execution_order: list[str],
+#     task_map: dict[str, dict[str, Any]],
+#     schedule_by_id: dict[str, dict[str, Any]],
+#     project_duration: float,
+#     critical_path: list[str],
+#     max_concurrent_tasks: int,
+# ) -> dict[str, Any]:
+#     """Assemble final deterministic schedule and project analytics."""
+#     total_tasks = len(execution_order)
+#     total_accumulated_duration = sum(
+#         task_map[tid]["duration"] for tid in execution_order
+#     )
+#     ordered_schedule = [schedule_by_id[tid] for tid in execution_order]
+
+#     return {
+#         "total_tasks": total_tasks,
+#         "total_accumulated_duration": total_accumulated_duration,
+#         "overall_project_duration": project_duration,
+#         "critical_path": critical_path,
+#         "max_concurrent_tasks": max_concurrent_tasks,
+#         "execution_order": execution_order,
+#         "execution_schedule": ordered_schedule,
+#     }
+
+
+# def schedule_tasks(tasks: list[dict]) -> dict:
+#     """
+#     Validate, resolve dependencies, schedule, and analyze a list of tasks.
+
+#     Does not mutate the input list or task dictionaries.
+#     """
+#     task_map, dependents, prerequisites, in_degree = _validate_and_build_graph(tasks)
+
+#     if not task_map:
+#         return {
+#             "total_tasks": 0,
+#             "total_accumulated_duration": 0.0,
+#             "overall_project_duration": 0.0,
+#             "critical_path": [],
+#             "max_concurrent_tasks": 0,
+#             "execution_order": [],
+#             "execution_schedule": [],
+#         }
+
+#     execution_order = _resolve_execution_order(task_map, dependents, in_degree)
+#     schedule_by_id, project_duration, critical_path, max_concurrent_tasks = (
+#         _simulate_execution(execution_order, task_map, dependents, prerequisites)
+#     )
+
+#     return _build_analytics(
+#         execution_order=execution_order,
+#         task_map=task_map,
+#         schedule_by_id=schedule_by_id,
+#         project_duration=project_duration,
+#         critical_path=critical_path,
+#         max_concurrent_tasks=max_concurrent_tasks,
+#     )
