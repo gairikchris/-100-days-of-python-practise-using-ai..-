@@ -14536,3 +14536,369 @@
 #         critical_path=critical_path,
 #         max_concurrent_tasks=max_concurrent_tasks,
 #     )
+
+
+
+# Day #176 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# from collections import defaultdict
+# import math
+# from typing import Any
+
+
+# def _is_valid_number(value: Any) -> bool:
+#     """Return True for finite int/float values excluding booleans."""
+#     return (
+#         isinstance(value, (int, float))
+#         and not isinstance(value, bool)
+#         and math.isfinite(value)
+#     )
+
+
+# def _validate_employee(record: Any, index: int, seen_names: set[str]) -> dict[str, Any]:
+#     """Validate a single employee record and return normalized fields."""
+#     if not isinstance(record, dict):
+#         raise TypeError(f"Record at index {index} must be a dict, got {type(record).__name__}.")
+
+#     required_fields = ("name", "department", "salary", "performance_score")
+#     missing = [field for field in required_fields if field not in record]
+#     if missing:
+#         raise KeyError(f"Record at index {index} is missing required field(s): {', '.join(missing)}.")
+
+#     raw_name = record["name"]
+#     if not isinstance(raw_name, str) or not raw_name.strip():
+#         raise ValueError(f"Record at index {index} has an invalid 'name'; expected a non-empty string.")
+#     name = raw_name.strip()
+#     name_key = name.casefold()
+#     if name_key in seen_names:
+#         raise ValueError(f"Duplicate employee name detected (case-insensitive): '{name}'.")
+
+#     raw_dept = record["department"]
+#     if not isinstance(raw_dept, str) or not raw_dept.strip():
+#         raise ValueError(f"Record at index {index} has an invalid 'department'; expected a non-empty string.")
+#     department = raw_dept.strip()
+
+#     salary = record["salary"]
+#     if not _is_valid_number(salary) or salary <= 0:
+#         raise ValueError(
+#             f"Record at index {index} ('{name}') has an invalid 'salary': {salary!r}. "
+#             "Salary must be a positive number (> 0)."
+#         )
+
+#     score = record["performance_score"]
+#     if isinstance(score, bool) or not isinstance(score, int):
+#         raise TypeError(
+#             f"Record at index {index} ('{name}') has an invalid 'performance_score' type: "
+#             f"{type(score).__name__}. Expected an integer."
+#         )
+#     if not (0 <= score <= 100):
+#         raise ValueError(
+#             f"Record at index {index} ('{name}') has out-of-range 'performance_score': {score}. "
+#             "Score must be between 0 and 100 inclusive."
+#         )
+
+#     seen_names.add(name_key)
+#     return {
+#         "name": name,
+#         "department": department,
+#         "salary": salary,
+#         "performance_score": score,
+#     }
+
+
+# def analyze_employee_performance(employees: list[dict[str, Any]]) -> dict[str, Any]:
+#     """
+#     Validate employee records and compute performance analytics without mutating input.
+
+#     Args:
+#         employees: List of dictionaries containing 'name', 'department',
+#             'salary', and 'performance_score'.
+
+#     Returns:
+#         Dictionary summarizing employee counts, department averages, overall average,
+#         highest-performing employee, and top-performing department.
+#     """
+#     if not isinstance(employees, list):
+#         raise TypeError(f"'employees' must be a list of dicts, got {type(employees).__name__}.")
+
+#     if not employees:
+#         return {
+#             "total_employees": 0,
+#             "department_counts": {},
+#             "department_averages": {},
+#             "overall_average_score": None,
+#             "top_performer": None,
+#             "top_department": None,
+#         }
+
+#     seen_names: set[str] = set()
+#     validated_records: list[dict[str, Any]] = [
+#         _validate_employee(record, idx, seen_names)
+#         for idx, record in enumerate(employees)
+#     ]
+
+#     dept_scores: dict[str, list[int]] = defaultdict(list)
+#     total_score = 0
+#     top_performer = validated_records[0]
+
+#     for emp in validated_records:
+#         dept = emp["department"]
+#         score = emp["performance_score"]
+
+#         dept_scores[dept].append(score)
+#         total_score += score
+
+#         if score > top_performer["performance_score"]:
+#             top_performer = emp
+
+#     department_counts: dict[str, int] = {
+#         dept: len(scores) for dept, scores in dept_scores.items()
+#     }
+#     department_averages: dict[str, float] = {
+#         dept: round(sum(scores) / len(scores), 2) for dept, scores in dept_scores.items()
+#     }
+#     overall_average_score = round(total_score / len(validated_records), 2)
+
+#     top_dept_name = max(department_averages, key=lambda d: department_averages[d])
+#     top_department = {
+#         "department": top_dept_name,
+#         "average_score": department_averages[top_dept_name],
+#     }
+
+#     return {
+#         "total_employees": len(validated_records),
+#         "department_counts": department_counts,
+#         "department_averages": department_averages,
+#         "overall_average_score": overall_average_score,
+#         "top_performer": {
+#             "name": top_performer["name"],
+#             "department": top_performer["department"],
+#             "performance_score": top_performer["performance_score"],
+#         },
+#         "top_department": top_department,
+#     }
+
+
+
+
+
+# # q2 programme- 
+
+
+# from collections import defaultdict
+# from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+# import math
+# from typing import Any
+
+
+# def _to_positive_decimal(value: Any, field_name: str, index: int, tx_id: str) -> Decimal:
+#     """Validate a positive finite number (excluding bool, NaN, inf) and convert to Decimal."""
+#     if isinstance(value, bool) or not isinstance(value, (int, float)):
+#         raise TypeError(
+#             f"Transaction at index {index} ('{tx_id}') has invalid '{field_name}' type: "
+#             f"{type(value).__name__}. Expected a positive number."
+#         )
+#     if not math.isfinite(value) or value <= 0:
+#         raise ValueError(
+#             f"Transaction at index {index} ('{tx_id}') has invalid '{field_name}': {value!r}. "
+#             "Must be a finite positive number (> 0)."
+#         )
+#     try:
+#         dec = Decimal(str(value))
+#     except InvalidOperation as exc:
+#         raise ValueError(
+#             f"Transaction at index {index} ('{tx_id}') has non-convertible '{field_name}': {value!r}."
+#         ) from exc
+
+#     if not dec.is_finite() or dec <= 0:
+#         raise ValueError(
+#             f"Transaction at index {index} ('{tx_id}') has invalid '{field_name}': {value!r}."
+#         )
+#     return dec
+
+
+# def _round_money(amount: Decimal) -> float:
+#     """Round Decimal monetary values to 2 decimal places and return as float."""
+#     return float(amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+# def _validate_transaction(tx: Any, index: int, seen_ids: set[str]) -> dict[str, Any]:
+#     """Validate a single transaction record and return normalized data."""
+#     if not isinstance(tx, dict):
+#         raise TypeError(
+#             f"Transaction at index {index} must be a dict, got {type(tx).__name__}."
+#         )
+
+#     required_fields = ("transaction_id", "customer", "amount", "transaction_type")
+#     missing = [field for field in required_fields if field not in tx]
+#     if missing:
+#         raise KeyError(
+#             f"Transaction at index {index} is missing required field(s): {', '.join(missing)}."
+#         )
+
+#     raw_tx_id = tx["transaction_id"]
+#     if not isinstance(raw_tx_id, str) or not raw_tx_id.strip():
+#         raise ValueError(
+#             f"Transaction at index {index} has an invalid 'transaction_id'; "
+#             "expected a non-empty string."
+#         )
+#     tx_id = raw_tx_id.strip()
+#     tx_id_key = tx_id.casefold()
+#     if tx_id_key in seen_ids:
+#         raise ValueError(
+#             f"Duplicate transaction_id detected (case-insensitive): '{tx_id}'."
+#         )
+
+#     raw_customer = tx["customer"]
+#     if not isinstance(raw_customer, str) or not raw_customer.strip():
+#         raise ValueError(
+#             f"Transaction at index {index} ('{tx_id}') has an invalid 'customer'; "
+#             "expected a non-empty string."
+#         )
+#     customer = raw_customer.strip()
+
+#     amount = _to_positive_decimal(tx["amount"], "amount", index, tx_id)
+
+#     raw_tx_type = tx["transaction_type"]
+#     if not isinstance(raw_tx_type, str):
+#         raise TypeError(
+#             f"Transaction at index {index} ('{tx_id}') has invalid 'transaction_type' type: "
+#             f"{type(raw_tx_type).__name__}. Expected 'credit' or 'debit'."
+#         )
+#     tx_type = raw_tx_type.strip().lower()
+#     if tx_type not in {"credit", "debit"}:
+#         raise ValueError(
+#             f"Transaction at index {index} ('{tx_id}') has invalid 'transaction_type': "
+#             f"{tx['transaction_type']!r}. Expected 'credit' or 'debit'."
+#         )
+
+#     seen_ids.add(tx_id_key)
+#     return {
+#         "transaction_id": tx_id,
+#         "customer": customer,
+#         "amount": amount,
+#         "transaction_type": tx_type,
+#     }
+
+
+# def analyze_transactions(transactions: list[dict[str, Any]]) -> dict[str, Any]:
+#     """
+#     Validate financial transactions and compute credit/debit, balance, and customer analytics
+#     without mutating the input list or dictionaries.
+
+#     Args:
+#         transactions: List of dicts with 'transaction_id', 'customer',
+#             'amount', and 'transaction_type' ('credit' or 'debit').
+
+#     Returns:
+#         Dictionary containing totals, net balance, top customer by volume,
+#         customer-wise summaries, largest individual transaction, and counts by type.
+#     """
+#     if not isinstance(transactions, list):
+#         raise TypeError(
+#             f"'transactions' must be a list of dicts, got {type(transactions).__name__}."
+#         )
+
+#     if not transactions:
+#         return {
+#             "total_credits": 0.0,
+#             "total_debits": 0.0,
+#             "net_balance": 0.0,
+#             "top_customer_by_volume": None,
+#             "customer_summaries": {},
+#             "largest_transaction": None,
+#             "transaction_counts_by_type": {
+#                 "credit": 0,
+#                 "debit": 0,
+#             },
+#         }
+
+#     seen_ids: set[str] = set()
+#     validated_txs: list[dict[str, Any]] = [
+#         _validate_transaction(tx, idx, seen_ids)
+#         for idx, tx in enumerate(transactions)
+#     ]
+
+#     total_credits = Decimal("0")
+#     total_debits = Decimal("0")
+#     counts_by_type: dict[str, int] = {"credit": 0, "debit": 0}
+
+#     customer_stats: dict[str, dict[str, Any]] = defaultdict(
+#         lambda: {
+#             "transaction_count": 0,
+#             "credit_count": 0,
+#             "debit_count": 0,
+#             "total_credits": Decimal("0"),
+#             "total_debits": Decimal("0"),
+#             "total_volume": Decimal("0"),
+#             "net_amount": Decimal("0"),
+#         }
+#     )
+
+#     largest_tx = validated_txs[0]
+
+#     for tx in validated_txs:
+#         tx_type = tx["transaction_type"]
+#         amount: Decimal = tx["amount"]
+#         customer = tx["customer"]
+
+#         counts_by_type[tx_type] += 1
+
+#         c_stat = customer_stats[customer]
+#         c_stat["transaction_count"] += 1
+#         c_stat["total_volume"] += amount
+
+#         if tx_type == "credit":
+#             total_credits += amount
+#             c_stat["credit_count"] += 1
+#             c_stat["total_credits"] += amount
+#             c_stat["net_amount"] += amount
+#         else:  # "debit"
+#             total_debits += amount
+#             c_stat["debit_count"] += 1
+#             c_stat["total_debits"] += amount
+#             c_stat["net_amount"] -= amount
+
+#         if amount > largest_tx["amount"]:
+#             largest_tx = tx
+
+#     net_balance = total_credits - total_debits
+
+#     customer_summaries: dict[str, dict[str, Any]] = {}
+#     for customer, stat in customer_stats.items():
+#         customer_summaries[customer] = {
+#             "transaction_count": stat["transaction_count"],
+#             "credit_count": stat["credit_count"],
+#             "debit_count": stat["debit_count"],
+#             "total_credits": _round_money(stat["total_credits"]),
+#             "total_debits": _round_money(stat["total_debits"]),
+#             "total_volume": _round_money(stat["total_volume"]),
+#             "net_amount": _round_money(stat["net_amount"]),
+#         }
+
+#     top_customer_name = max(
+#         customer_stats,
+#         key=lambda cust: customer_stats[cust]["total_volume"],
+#     )
+#     top_customer_by_volume = {
+#         "customer": top_customer_name,
+#         "total_volume": _round_money(customer_stats[top_customer_name]["total_volume"]),
+#         "transaction_count": customer_stats[top_customer_name]["transaction_count"],
+#     }
+
+#     return {
+#         "total_credits": _round_money(total_credits),
+#         "total_debits": _round_money(total_debits),
+#         "net_balance": _round_money(net_balance),
+#         "top_customer_by_volume": top_customer_by_volume,
+#         "customer_summaries": customer_summaries,
+#         "largest_transaction": {
+#             "transaction_id": largest_tx["transaction_id"],
+#             "customer": largest_tx["customer"],
+#             "amount": _round_money(largest_tx["amount"]),
+#             "transaction_type": largest_tx["transaction_type"],
+#         },
+#         "transaction_counts_by_type": counts_by_type,
+#     }
