@@ -14902,3 +14902,602 @@
 #         },
 #         "transaction_counts_by_type": counts_by_type,
 #     }
+
+
+
+# Day #177 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# from __future__ import annotations
+
+# import math
+# from statistics import mean
+# from typing import Any
+
+
+# def _is_finite_number(value: Any) -> bool:
+#     """Return True for finite int/float values, explicitly excluding booleans."""
+#     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+# def _normalize_id(value: Any) -> str | None:
+#     """Validate and normalize an employee ID (non-empty str or non-bool int)."""
+#     if isinstance(value, bool):
+#         return None
+#     if isinstance(value, int):
+#         return str(value)
+#     if isinstance(value, str):
+#         cleaned = value.strip()
+#         return cleaned if cleaned else None
+#     return None
+
+
+# def _normalize_non_empty_str(value: Any) -> str | None:
+#     """Return stripped string if non-empty str, else None."""
+#     if not isinstance(value, str):
+#         return None
+#     cleaned = value.strip()
+#     return cleaned if cleaned else None
+
+
+# def _validate_employee(record: Any, seen_ids: set[str]) -> tuple[dict[str, Any] | None, str | None]:
+#     """
+#     Validate a single employee record.
+
+#     Returns:
+#         (normalized_employee, None) if valid, or (None, rejection_reason) if invalid.
+#     """
+#     if not isinstance(record, dict):
+#         return None, "record_not_a_dict"
+
+#     emp_id = _normalize_id(record.get("id"))
+#     if emp_id is None:
+#         return None, "missing_or_invalid_id"
+
+#     if emp_id in seen_ids:
+#         return None, "duplicate_employee_id"
+
+#     name = _normalize_non_empty_str(record.get("name"))
+#     if name is None:
+#         return None, "missing_or_invalid_name"
+
+#     department = _normalize_non_empty_str(record.get("department"))
+#     if department is None:
+#         return None, "missing_or_invalid_department"
+
+#     raw_salary = record.get("salary")
+#     if not _is_finite_number(raw_salary) or raw_salary <= 0:
+#         return None, "invalid_salary"
+
+#     raw_perf = record.get("performance")
+#     if not _is_finite_number(raw_perf) or raw_perf < 0:
+#         return None, "invalid_performance"
+
+#     seen_ids.add(emp_id)
+#     return {
+#         "id": emp_id,
+#         "name": name,
+#         "department": department,
+#         "salary": float(raw_salary),
+#         "performance": float(raw_perf),
+#     }, None
+
+
+# def _empty_report(total_input: int, rejected_count: int, rejection_reasons: dict[str, int]) -> dict[str, Any]:
+#     """Return a consistent dictionary structure when no valid employees are present."""
+#     return {
+#         "company_summary": {
+#             "total_valid_employees": 0,
+#             "average_salary": None,
+#             "average_performance": None,
+#             "highest_performing_departments": [],
+#         },
+#         "departments": {},
+#         "outperformers_20pct_plus": [],
+#         "validation": {
+#             "total_received": total_input,
+#             "valid_count": 0,
+#             "rejected_count": rejected_count,
+#             "rejection_reasons": rejection_reasons,
+#         },
+#     }
+
+
+# def analyze_company_performance(employees: list[dict]) -> dict:
+#     """
+#     Validate employee records and compute company-wide and department-wise analytics.
+
+#     Expected keys per employee dict:
+#       - id: non-empty str or int (unique)
+#       - name: non-empty str
+#       - department: non-empty str
+#       - salary: finite positive number (> 0)
+#       - performance: finite non-negative number (>= 0)
+#     """
+#     if not isinstance(employees, list):
+#         return _empty_report(
+#             total_input=0,
+#             rejected_count=1,
+#             rejection_reasons={"input_not_a_list": 1},
+#         )
+
+#     seen_ids: set[str] = set()
+#     valid_employees: list[dict[str, Any]] = []
+#     rejection_reasons: dict[str, int] = {}
+
+#     for record in employees:
+#         cleaned, reason = _validate_employee(record, seen_ids)
+#         if cleaned is not None:
+#             valid_employees.append(cleaned)
+#         else:
+#             key = reason or "unknown_error"
+#             rejection_reasons[key] = rejection_reasons.get(key, 0) + 1
+
+#     total_received = len(employees)
+#     rejected_count = sum(rejection_reasons.values())
+
+#     if not valid_employees:
+#         return _empty_report(total_received, rejected_count, rejection_reasons)
+
+#     # Group valid employees by department
+#     grouped_by_dept: dict[str, list[dict[str, Any]]] = {}
+#     for emp in valid_employees:
+#         grouped_by_dept.setdefault(emp["department"], []).append(emp)
+
+#     departments_report: dict[str, dict[str, Any]] = {}
+#     highest_dept_score = -math.inf
+#     highest_departments: list[str] = []
+#     outperformers: list[dict[str, Any]] = []
+
+#     for dept, members in grouped_by_dept.items():
+#         avg_salary = round(mean(m["salary"] for m in members), 2)
+#         avg_perf = round(mean(m["performance"] for m in members), 2)
+#         raw_avg_perf = mean(m["performance"] for m in members)
+
+#         max_score = max(m["performance"] for m in members)
+#         top_performers = [
+#             {
+#                 "id": m["id"],
+#                 "name": m["name"],
+#                 "performance": m["performance"],
+#                 "salary": m["salary"],
+#             }
+#             for m in members
+#             if math.isclose(m["performance"], max_score, rel_tol=1e-9, abs_tol=1e-9)
+#         ]
+
+#         # Track highest-performing department(s) by average performance
+#         if math.isclose(raw_avg_perf, highest_dept_score, rel_tol=1e-9, abs_tol=1e-9):
+#             highest_departments.append(dept)
+#         elif raw_avg_perf > highest_dept_score:
+#             highest_dept_score = raw_avg_perf
+#             highest_departments = [dept]
+
+#         # Identify employees exceeding department average by at least 20%
+#         threshold = raw_avg_perf * 1.20
+#         for m in members:
+#             qualifies = False
+#             pct_above = 0.0
+#             if raw_avg_perf > 0:
+#                 if m["performance"] >= threshold or math.isclose(m["performance"], threshold, rel_tol=1e-9, abs_tol=1e-9):
+#                     qualifies = True
+#                     pct_above = ((m["performance"] - raw_avg_perf) / raw_avg_perf) * 100.0
+#             elif m["performance"] > 0:
+#                 # Department average is 0, while employee has positive performance
+#                 qualifies = True
+#                 pct_above = math.inf
+
+#             if qualifies:
+#                 outperformers.append(
+#                     {
+#                         "id": m["id"],
+#                         "name": m["name"],
+#                         "department": dept,
+#                         "performance": m["performance"],
+#                         "department_average_performance": avg_perf,
+#                         "percent_above_dept_avg": round(pct_above, 2) if math.isfinite(pct_above) else None,
+#                     }
+#                 )
+
+#         departments_report[dept] = {
+#             "employee_count": len(members),
+#             "average_salary": avg_salary,
+#             "average_performance": avg_perf,
+#             "top_performers": top_performers,
+#         }
+
+#     company_avg_salary = round(mean(e["salary"] for e in valid_employees), 2)
+#     company_avg_perf = round(mean(e["performance"] for e in valid_employees), 2)
+
+#     # Sort outperformers by highest performance first for readability
+#     outperformers.sort(key=lambda item: (-item["performance"], item["department"], item["name"]))
+
+#     return {
+#         "company_summary": {
+#             "total_valid_employees": len(valid_employees),
+#             "average_salary": company_avg_salary,
+#             "average_performance": company_avg_perf,
+#             "highest_performing_departments": sorted(highest_departments),
+#         },
+#         "departments": departments_report,
+#         "outperformers_20pct_plus": outperformers,
+#         "validation": {
+#             "total_received": total_received,
+#             "valid_count": len(valid_employees),
+#             "rejected_count": rejected_count,
+#             "rejection_reasons": rejection_reasons,
+#         },
+#     }
+
+
+
+
+# # q2 programme - 
+
+
+
+# from __future__ import annotations
+
+# from datetime import datetime
+# import math
+# from typing import Any
+
+# VALID_STATUSES = {"completed", "cancelled"}
+
+
+# def _is_finite_number(value: Any) -> bool:
+#     """Return True for finite int/float values, explicitly excluding booleans."""
+#     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+# def _normalize_id(value: Any) -> str | None:
+#     """Return normalized non-empty string ID from a non-bool int or str."""
+#     if isinstance(value, bool):
+#         return None
+#     if isinstance(value, int):
+#         return str(value)
+#     if isinstance(value, str):
+#         cleaned = value.strip()
+#         return cleaned if cleaned else None
+#     return None
+
+
+# def _normalize_non_empty_str(value: Any) -> str | None:
+#     """Return stripped non-empty string or None."""
+#     if not isinstance(value, str):
+#         return None
+#     cleaned = value.strip()
+#     return cleaned if cleaned else None
+
+
+# def _parse_timestamp(value: Any) -> datetime | None:
+#     """Parse ISO-8601 string or datetime object into a datetime instance."""
+#     if isinstance(value, datetime):
+#         return value
+#     if not isinstance(value, str):
+#         return None
+#     raw = value.strip()
+#     if not raw:
+#         return None
+#     # Support trailing 'Z' (UTC) in ISO-8601 strings
+#     if raw.endswith("Z"):
+#         raw = raw[:-1] + "+00:00"
+#     try:
+#         return datetime.fromisoformat(raw)
+#     except ValueError:
+#         return None
+
+
+# def _extract_product(record: dict[str, Any]) -> tuple[str | None, str | None]:
+#     """
+#     Extract (product_id, product_name) from either a nested `product` dict
+#     or top-level `product_id` / `product_name` / `product` string fields.
+#     """
+#     nested = record.get("product")
+#     if isinstance(nested, dict):
+#         pid = _normalize_id(nested.get("id") or nested.get("product_id"))
+#         pname = _normalize_non_empty_str(nested.get("name") or nested.get("product_name"))
+#         if pid and pname:
+#             return pid, pname
+#         if pid:
+#             return pid, pid
+#         if pname:
+#             return pname, pname
+#         return None, None
+
+#     pid = _normalize_id(record.get("product_id"))
+#     pname = _normalize_non_empty_str(
+#         record.get("product_name") or (nested if isinstance(nested, str) else None)
+#     )
+#     if pid and pname:
+#         return pid, pname
+#     if pid:
+#         return pid, pid
+#     if pname:
+#         return pname, pname
+#     return None, None
+
+
+# def _validate_transaction(record: Any, seen_txn_ids: set[str]) -> tuple[dict[str, Any] | None, str | None]:
+#     """
+#     Validate a single transaction record.
+
+#     Returns:
+#         (normalized_transaction, None) if valid, or (None, reason_code) if invalid.
+#     """
+#     if not isinstance(record, dict):
+#         return None, "record_not_a_dict"
+
+#     txn_id = _normalize_id(record.get("transaction_id") or record.get("id"))
+#     if txn_id is None:
+#         return None, "missing_or_invalid_transaction_id"
+
+#     if txn_id in seen_txn_ids:
+#         return None, "duplicate_transaction_id"
+
+#     customer_id = _normalize_id(record.get("customer_id"))
+#     if customer_id is None:
+#         return None, "missing_or_invalid_customer_id"
+
+#     product_id, product_name = _extract_product(record)
+#     if product_id is None or product_name is None:
+#         return None, "missing_or_invalid_product"
+
+#     quantity = record.get("quantity")
+#     if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+#         return None, "invalid_quantity"
+
+#     unit_price = record.get("unit_price", record.get("price"))
+#     if not _is_finite_number(unit_price) or unit_price < 0:
+#         return None, "invalid_price"
+
+#     raw_status = record.get("status", "completed")
+#     if not isinstance(raw_status, str):
+#         return None, "invalid_status"
+#     status = raw_status.strip().lower()
+#     if status not in VALID_STATUSES:
+#         return None, "invalid_status"
+
+#     timestamp = _parse_timestamp(record.get("timestamp"))
+#     if timestamp is None:
+#         return None, "invalid_timestamp"
+
+#     seen_txn_ids.add(txn_id)
+#     line_total = float(quantity) * float(unit_price)
+
+#     return {
+#         "transaction_id": txn_id,
+#         "customer_id": customer_id,
+#         "product_id": product_id,
+#         "product_name": product_name,
+#         "quantity": quantity,
+#         "unit_price": float(unit_price),
+#         "total_amount": line_total,
+#         "status": status,
+#         "timestamp": timestamp,
+#         "month_key": timestamp.strftime("%Y-%m"),
+#     }, None
+
+
+# def _empty_analytics(total_received: int, rejected_count: int, rejection_reasons: dict[str, int]) -> dict[str, Any]:
+#     """Return a consistent dictionary structure when no valid transactions exist."""
+#     return {
+#         "financial_summary": {
+#             "total_revenue": 0.0,
+#             "total_orders": 0,
+#             "completed_orders": 0,
+#             "cancelled_orders": 0,
+#             "average_order_value": 0.0,
+#             "success_rate_pct": 0.0,
+#             "cancellation_rate_pct": 0.0,
+#         },
+#         "top_performers": {
+#             "highest_revenue_products": [],
+#             "most_valuable_customers": [],
+#         },
+#         "product_analytics": {},
+#         "monthly_revenue_trends": {},
+#         "repeat_customers": [],
+#         "validation": {
+#             "total_received": total_received,
+#             "valid_unique_count": 0,
+#             "rejected_count": rejected_count,
+#             "duplicate_count": rejection_reasons.get("duplicate_transaction_id", 0),
+#             "rejection_reasons": rejection_reasons,
+#         },
+#     }
+
+
+# def analyze_transactions(transactions: list[dict]) -> dict:
+#     """
+#     Validate e-commerce transactions and compute financial and operational metrics.
+
+#     Supported fields per transaction dict:
+#       - transaction_id (or id): non-empty str or int (unique)
+#       - customer_id: non-empty str or int
+#       - product: dict with id/name, or product_id / product_name
+#       - quantity: positive int (> 0)
+#       - unit_price (or price): finite non-negative number (>= 0)
+#       - timestamp: ISO-8601 str or datetime
+#       - status (optional, defaults to 'completed'): 'completed' or 'cancelled'
+#     """
+#     if not isinstance(transactions, list):
+#         return _empty_analytics(
+#             total_received=0,
+#             rejected_count=1,
+#             rejection_reasons={"input_not_a_list": 1},
+#         )
+
+#     seen_txn_ids: set[str] = set()
+#     valid_txns: list[dict[str, Any]] = []
+#     rejection_reasons: dict[str, int] = {}
+
+#     for item in transactions:
+#         cleaned, reason = _validate_transaction(item, seen_txn_ids)
+#         if cleaned is not None:
+#             valid_txns.append(cleaned)
+#         else:
+#             code = reason or "unknown_error"
+#             rejection_reasons[code] = rejection_reasons.get(code, 0) + 1
+
+#     total_received = len(transactions)
+#     rejected_count = sum(rejection_reasons.values())
+
+#     if not valid_txns:
+#         return _empty_analytics(total_received, rejected_count, rejection_reasons)
+
+#     completed_txns = [t for t in valid_txns if t["status"] == "completed"]
+#     cancelled_txns = [t for t in valid_txns if t["status"] == "cancelled"]
+
+#     total_orders = len(valid_txns)
+#     completed_count = len(completed_txns)
+#     cancelled_count = len(cancelled_txns)
+
+#     total_revenue = sum(t["total_amount"] for t in completed_txns)
+#     avg_order_value = (total_revenue / completed_count) if completed_count > 0 else 0.0
+#     success_rate_pct = (completed_count / total_orders) * 100.0
+#     cancellation_rate_pct = (cancelled_count / total_orders) * 100.0
+
+#     # Product-wise metrics (completed orders drive revenue & units sold)
+#     product_stats: dict[str, dict[str, Any]] = {}
+#     for t in completed_txns:
+#         pid = t["product_id"]
+#         entry = product_stats.setdefault(
+#             pid,
+#             {
+#                 "product_id": pid,
+#                 "product_name": t["product_name"],
+#                 "revenue": 0.0,
+#                 "quantity_sold": 0,
+#                 "order_count": 0,
+#             },
+#         )
+#         entry["revenue"] += t["total_amount"]
+#         entry["quantity_sold"] += t["quantity"]
+#         entry["order_count"] += 1
+
+#     # Customer-wise metrics across completed purchases
+#     customer_stats: dict[str, dict[str, Any]] = {}
+#     for t in completed_txns:
+#         cid = t["customer_id"]
+#         entry = customer_stats.setdefault(
+#             cid,
+#             {
+#                 "customer_id": cid,
+#                 "total_spend": 0.0,
+#                 "order_count": 0,
+#                 "items_purchased": 0,
+#             },
+#         )
+#         entry["total_spend"] += t["total_amount"]
+#         entry["order_count"] += 1
+#         entry["items_purchased"] += t["quantity"]
+
+#     # Monthly revenue trends (chronologically sorted YYYY-MM)
+#     monthly_raw: dict[str, dict[str, Any]] = {}
+#     for t in valid_txns:
+#         m_key = t["month_key"]
+#         m_entry = monthly_raw.setdefault(
+#             m_key,
+#             {
+#                 "revenue": 0.0,
+#                 "completed_orders": 0,
+#                 "cancelled_orders": 0,
+#             },
+#         )
+#         if t["status"] == "completed":
+#             m_entry["revenue"] += t["total_amount"]
+#             m_entry["completed_orders"] += 1
+#         else:
+#             m_entry["cancelled_orders"] += 1
+
+#     monthly_revenue_trends: dict[str, dict[str, Any]] = {
+#         month: {
+#             "revenue": round(data["revenue"], 2),
+#             "completed_orders": data["completed_orders"],
+#             "cancelled_orders": data["cancelled_orders"],
+#         }
+#         for month, data in sorted(monthly_raw.items())
+#     }
+
+#     # Highest-revenue product(s)
+#     highest_revenue_products: list[dict[str, Any]] = []
+#     if product_stats:
+#         max_prod_rev = max(p["revenue"] for p in product_stats.values())
+#         highest_revenue_products = [
+#             {
+#                 "product_id": p["product_id"],
+#                 "product_name": p["product_name"],
+#                 "revenue": round(p["revenue"], 2),
+#                 "quantity_sold": p["quantity_sold"],
+#             }
+#             for p in product_stats.values()
+#             if math.isclose(p["revenue"], max_prod_rev, rel_tol=1e-9, abs_tol=1e-9)
+#         ]
+
+#     # Most valuable customer(s) by total completed spend
+#     most_valuable_customers: list[dict[str, Any]] = []
+#     if customer_stats:
+#         max_cust_spend = max(c["total_spend"] for c in customer_stats.values())
+#         most_valuable_customers = [
+#             {
+#                 "customer_id": c["customer_id"],
+#                 "total_spend": round(c["total_spend"], 2),
+#                 "order_count": c["order_count"],
+#             }
+#             for c in customer_stats.values()
+#             if math.isclose(c["total_spend"], max_cust_spend, rel_tol=1e-9, abs_tol=1e-9)
+#         ]
+
+#     # Repeat customers (more than 1 completed order)
+#     repeat_customers = sorted(
+#         [
+#             {
+#                 "customer_id": c["customer_id"],
+#                 "order_count": c["order_count"],
+#                 "total_spend": round(c["total_spend"], 2),
+#                 "items_purchased": c["items_purchased"],
+#             }
+#             for c in customer_stats.values()
+#             if c["order_count"] > 1
+#         ],
+#         key=lambda item: (-item["order_count"], -item["total_spend"], item["customer_id"]),
+#     )
+
+#     # Round product analytics cleanly
+#     formatted_products: dict[str, dict[str, Any]] = {
+#         pid: {
+#             "product_name": info["product_name"],
+#             "revenue": round(info["revenue"], 2),
+#             "quantity_sold": info["quantity_sold"],
+#             "order_count": info["order_count"],
+#         }
+#         for pid, info in product_stats.items()
+#     }
+
+#     return {
+#         "financial_summary": {
+#             "total_revenue": round(total_revenue, 2),
+#             "total_orders": total_orders,
+#             "completed_orders": completed_count,
+#             "cancelled_orders": cancelled_count,
+#             "average_order_value": round(avg_order_value, 2),
+#             "success_rate_pct": round(success_rate_pct, 2),
+#             "cancellation_rate_pct": round(cancellation_rate_pct, 2),
+#         },
+#         "top_performers": {
+#             "highest_revenue_products": highest_revenue_products,
+#             "most_valuable_customers": most_valuable_customers,
+#         },
+#         "product_analytics": formatted_products,
+#         "monthly_revenue_trends": monthly_revenue_trends,
+#         "repeat_customers": repeat_customers,
+#         "validation": {
+#             "total_received": total_received,
+#             "valid_unique_count": len(valid_txns),
+#             "rejected_count": rejected_count,
+#             "duplicate_count": rejection_reasons.get("duplicate_transaction_id", 0),
+#             "rejection_reasons": rejection_reasons,
+#         },
+#     }
