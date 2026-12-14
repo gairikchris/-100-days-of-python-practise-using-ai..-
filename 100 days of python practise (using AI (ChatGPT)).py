@@ -15501,3 +15501,71 @@
 #             "rejection_reasons": rejection_reasons,
 #         },
 #     }
+
+
+
+
+# Day #178 of #100 days of python practise using ai..
+
+# # q1 programme - 
+
+
+# from __future__ import annotations
+
+
+# def analyze_grades(grades: list[int]) -> dict[str, float | int | None]:
+#     """Analyze a list of integer grades (0-100) and return summary statistics."""
+#     if not isinstance(grades, list):
+#         raise TypeError("Expected 'grades' to be a list of integers.")
+
+#     for grade in grades:
+#         if isinstance(grade, bool) or not isinstance(grade, int):
+#             raise ValueError(f"Invalid grade type: {grade!r}. Expected an integer.")
+#         if grade < 0 or grade > 100:
+#             raise ValueError(f"Grade out of valid range (0-100): {grade}")
+
+#     if not grades:
+#         return {
+#             "count": 0,
+#             "average": None,
+#             "highest": None,
+#             "lowest": None,
+#             "passed": 0,
+#             "failed": 0,
+#         }
+
+#     total = sum(grades)
+#     passed = sum(1 for grade in grades if grade >= 40)
+#     failed = len(grades) - passed
+
+#     return {
+#         "count": len(grades),
+#         "average": round(total / len(grades), 2),
+#         "highest": max(grades),
+#         "lowest": min(grades),
+#         "passed": passed,
+#         "failed": failed,
+#     }
+
+
+
+
+
+# # q2 programme - 
+
+
+# from collections import Counter
+
+
+# def count_characters(text: str) -> dict[str, int]:
+#     """Count non-space characters case-insensitively, sorted by descending frequency."""
+#     if not isinstance(text, str):
+#         raise TypeError(f"Expected 'text' to be a str, got {type(text).__name__}.")
+
+#     normalized = (ch.lower() for ch in text if not ch.isspace())
+#     counts = Counter(normalized)
+
+#     # Primary sort: descending frequency (-item[1]).
+#     # Secondary sort: ascending character (item[0]) for deterministic order on ties.
+#     sorted_items = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+#     return dict(sorted_items)
