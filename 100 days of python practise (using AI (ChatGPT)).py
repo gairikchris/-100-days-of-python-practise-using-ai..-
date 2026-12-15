@@ -15569,3 +15569,332 @@
 #     # Secondary sort: ascending character (item[0]) for deterministic order on ties.
 #     sorted_items = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
 #     return dict(sorted_items)
+
+
+
+
+# Day #179 of  #100 days of python practise usign ai.. 
+
+# # q1 programme - 
+
+
+
+# from collections import defaultdict
+# from typing import Any
+
+
+# def _is_valid_number(value: Any) -> bool:
+#     """Return True for int or float values, excluding bool and NaN/Inf."""
+#     if isinstance(value, bool) or not isinstance(value, (int, float)):
+#         return False
+#     return value == value and value not in (float("inf"), float("-inf"))
+
+
+# def _validate_employee(record: Any, index: int) -> dict[str, Any]:
+#     """Validate a single employee record and return a normalized copy."""
+#     if not isinstance(record, dict):
+#         raise ValueError(f"Record at index {index} must be a dict.")
+
+#     required_keys = ("name", "department", "salary", "performance_score")
+#     missing = [key for key in required_keys if key not in record]
+#     if missing:
+#         raise ValueError(f"Record at index {index} missing required fields: {missing}")
+
+#     name = record["name"]
+#     department = record["department"]
+#     salary = record["salary"]
+#     score = record["performance_score"]
+
+#     if not isinstance(name, str) or not name.strip():
+#         raise ValueError(f"Record at index {index} has invalid 'name': {name!r}")
+
+#     if not isinstance(department, str) or not department.strip():
+#         raise ValueError(f"Record at index {index} has invalid 'department': {department!r}")
+
+#     if not _is_valid_number(salary) or salary < 0:
+#         raise ValueError(f"Record at index {index} has invalid 'salary': {salary!r}")
+
+#     if not _is_valid_number(score) or not (0 <= score <= 100):
+#         raise ValueError(
+#             f"Record at index {index} has invalid 'performance_score' (must be 0-100): {score!r}"
+#         )
+
+#     return {
+#         "name": name.strip(),
+#         "department": department.strip(),
+#         "salary": float(salary),
+#         "performance_score": float(score),
+#     }
+
+
+# def analyze_employees(employees: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Validate employee records and compute department and overall analytics."""
+#     if not isinstance(employees, list):
+#         raise TypeError("'employees' must be a list of dictionaries.")
+
+#     if not employees:
+#         return {
+#             "total_employees": 0,
+#             "average_salary": None,
+#             "top_performer": None,
+#             "departments": {},
+#         }
+
+#     # Validate every record first so partial mutations never leak on failure.
+#     validated = [_validate_employee(emp, idx) for idx, emp in enumerate(employees)]
+
+#     dept_scores: dict[str, list[float]] = defaultdict(list)
+#     dept_highest_paid: dict[str, dict[str, Any]] = {}
+
+#     total_salary = 0.0
+#     top_performer: dict[str, Any] | None = None
+
+#     for emp in validated:
+#         name = emp["name"]
+#         dept = emp["department"]
+#         salary = emp["salary"]
+#         score = emp["performance_score"]
+
+#         total_salary += salary
+#         dept_scores[dept].append(score)
+
+#         # Highest-paid employee per department (ties broken by first encountered).
+#         current_highest = dept_highest_paid.get(dept)
+#         if current_highest is None or salary > current_highest["salary"]:
+#             dept_highest_paid[dept] = {
+#                 "name": name,
+#                 "salary": salary,
+#                 "performance_score": score,
+#             }
+
+#         # Overall top-performing employee (ties broken by first encountered).
+#         if top_performer is None or score > top_performer["performance_score"]:
+#             top_performer = {
+#                 "name": name,
+#                 "department": dept,
+#                 "performance_score": score,
+#                 "salary": salary,
+#             }
+
+#     departments_summary: dict[str, dict[str, Any]] = {}
+#     for dept, scores in dept_scores.items():
+#         departments_summary[dept] = {
+#             "employee_count": len(scores),
+#             "average_performance_score": round(sum(scores) / len(scores), 2),
+#             "highest_paid_employee": dept_highest_paid[dept],
+#         }
+
+#     return {
+#         "total_employees": len(validated),
+#         "average_salary": round(total_salary / len(validated), 2),
+#         "top_performer": top_performer,
+#         "departments": departments_summary,
+#     }
+
+
+
+
+
+# # q2 programme - 
+
+
+
+# from typing import Any
+
+
+# def _is_valid_number(value: Any, *, allow_float: bool = True) -> bool:
+#     """Validate numbers while excluding bool, NaN, and Inf."""
+#     if isinstance(value, bool):
+#         return False
+#     allowed_types = (int, float) if allow_float else (int,)
+#     if not isinstance(value, allowed_types):
+#         return False
+#     return value == value and value not in (float("inf"), float("-inf"))
+
+
+# def _validate_inventory_entry(key: Any, entry: Any) -> dict[str, Any]:
+#     """Validate a single inventory record and return a normalized copy."""
+#     if not isinstance(key, str) or not key.strip():
+#         raise ValueError(f"Inventory key must be a non-empty string, got {key!r}.")
+
+#     if not isinstance(entry, dict):
+#         raise ValueError(f"Inventory entry for {key!r} must be a dict.")
+
+#     required_fields = ("product", "quantity", "price")
+#     missing = [field for field in required_fields if field not in entry]
+#     if missing:
+#         raise ValueError(f"Inventory entry for {key!r} missing fields: {missing}")
+
+#     product = entry["product"]
+#     quantity = entry["quantity"]
+#     price = entry["price"]
+
+#     if not isinstance(product, str) or not product.strip():
+#         raise ValueError(f"Invalid 'product' in inventory entry {key!r}: {product!r}")
+
+#     if not _is_valid_number(quantity, allow_float=False) or quantity < 0:
+#         raise ValueError(
+#             f"Invalid 'quantity' for {product!r} (must be a non-negative int): {quantity!r}"
+#         )
+
+#     if not _is_valid_number(price, allow_float=True) or price < 0:
+#         raise ValueError(
+#             f"Invalid 'price' for {product!r} (must be a non-negative number): {price!r}"
+#         )
+
+#     return {
+#         "product": product.strip(),
+#         "quantity": int(quantity),
+#         "price": float(price),
+#     }
+
+
+# def _validate_transaction(tx: Any, index: int) -> dict[str, Any]:
+#     """Validate transaction schema and field types."""
+#     if not isinstance(tx, dict):
+#         raise ValueError(f"Transaction at index {index} must be a dict.")
+
+#     required_fields = ("product", "operation", "quantity")
+#     missing = [field for field in required_fields if field not in tx]
+#     if missing:
+#         raise ValueError(f"Transaction at index {index} missing fields: {missing}")
+
+#     product = tx["product"]
+#     operation = tx["operation"]
+#     quantity = tx["quantity"]
+
+#     if not isinstance(product, str) or not product.strip():
+#         raise ValueError(f"Transaction {index} has invalid 'product': {product!r}")
+
+#     if operation not in ("purchase", "sale"):
+#         raise ValueError(
+#             f"Transaction {index} has invalid 'operation': {operation!r} "
+#             "(expected 'purchase' or 'sale')"
+#         )
+
+#     if not _is_valid_number(quantity, allow_float=False) or quantity <= 0:
+#         raise ValueError(
+#             f"Transaction {index} has invalid 'quantity' (must be a positive int): {quantity!r}"
+#         )
+
+#     return {
+#         "product": product.strip(),
+#         "operation": operation,
+#         "quantity": int(quantity),
+#     }
+
+
+# def manage_inventory(
+#     inventory: dict[str, dict[str, Any]],
+#     transactions: list[dict[str, Any]],
+# ) -> dict[str, Any]:
+#     """Process inventory purchase/sale transactions without mutating inputs."""
+#     if not isinstance(inventory, dict):
+#         raise TypeError("'inventory' must be a dict mapping product names to entry dicts.")
+#     if not isinstance(transactions, list):
+#         raise TypeError("'transactions' must be a list of transaction dicts.")
+
+#     # Deep-copy/normalize inventory up front so the caller's dict is never modified.
+#     working_inventory: dict[str, dict[str, Any]] = {
+#         key.strip(): _validate_inventory_entry(key, entry)
+#         for key, entry in inventory.items()
+#     }
+#     validated_transactions = [
+#         _validate_transaction(tx, idx) for idx, tx in enumerate(transactions)
+#     ]
+
+#     successful_transactions: list[dict[str, Any]] = []
+#     unsuccessful_transactions: list[dict[str, Any]] = []
+
+#     for index, tx in enumerate(validated_transactions):
+#         product = tx["product"]
+#         operation = tx["operation"]
+#         qty = tx["quantity"]
+
+#         if operation == "purchase":
+#             if product in working_inventory:
+#                 working_inventory[product]["quantity"] += qty
+#             else:
+#                 # New product purchased without a prior entry defaults to price 0.0.
+#                 working_inventory[product] = {
+#                     "product": product,
+#                     "quantity": qty,
+#                     "price": 0.0,
+#                 }
+
+#             successful_transactions.append(
+#                 {
+#                     "index": index,
+#                     "product": product,
+#                     "operation": operation,
+#                     "quantity": qty,
+#                     "remaining_quantity": working_inventory[product]["quantity"],
+#                 }
+#             )
+
+#         elif operation == "sale":
+#             if product not in working_inventory:
+#                 unsuccessful_transactions.append(
+#                     {
+#                         "index": index,
+#                         "product": product,
+#                         "operation": operation,
+#                         "quantity": qty,
+#                         "reason": "Product not found in inventory.",
+#                     }
+#                 )
+#                 continue
+
+#             current_qty = working_inventory[product]["quantity"]
+#             if qty > current_qty:
+#                 unsuccessful_transactions.append(
+#                     {
+#                         "index": index,
+#                         "product": product,
+#                         "operation": operation,
+#                         "quantity": qty,
+#                         "reason": f"Insufficient stock (available: {current_qty}, requested: {qty}).",
+#                     }
+#                 )
+#                 continue
+
+#             working_inventory[product]["quantity"] = current_qty - qty
+#             successful_transactions.append(
+#                 {
+#                     "index": index,
+#                     "product": product,
+#                     "operation": operation,
+#                     "quantity": qty,
+#                     "remaining_quantity": working_inventory[product]["quantity"],
+#                 }
+#             )
+
+#     total_valuation = round(
+#         sum(item["quantity"] * item["price"] for item in working_inventory.values()),
+#         2,
+#     )
+
+#     highest_stock_product: dict[str, Any] | None = None
+#     for item in working_inventory.values():
+#         if (
+#             highest_stock_product is None
+#             or item["quantity"] > highest_stock_product["quantity"]
+#         ):
+#             highest_stock_product = {
+#                 "product": item["product"],
+#                 "quantity": item["quantity"],
+#                 "price": item["price"],
+#             }
+
+#     return {
+#         "inventory": working_inventory,
+#         "total_inventory_valuation": total_valuation,
+#         "highest_stock_product": highest_stock_product,
+#         "transaction_summary": {
+#             "total_processed": len(validated_transactions),
+#             "successful_count": len(successful_transactions),
+#             "unsuccessful_count": len(unsuccessful_transactions),
+#             "successful": successful_transactions,
+#             "unsuccessful": unsuccessful_transactions,
+#         },
+#     }
