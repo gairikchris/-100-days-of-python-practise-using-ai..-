@@ -15898,3 +15898,49 @@
 #             "unsuccessful": unsuccessful_transactions,
 #         },
 #     }
+
+
+
+# Day #180 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# import re
+# from collections import Counter
+
+
+# def analyze_text(text: str) -> dict[str, int]:
+#   # Extract alphanumeric word tokens (preserves internal apostrophes/hyphens if desired via custom pattern)
+#   words = re.findall(r"[a-z0-9]+", text.lower())
+#   return dict(Counter(words))
+
+
+
+
+# # q2 programme - 
+
+# def analyze_numbers(numbers: list[int]) -> dict[str, int | float | None]:
+#   if not numbers:
+#     return {
+#         "min": None,
+#         "max": None,
+#         "mean": None,
+#         "even_count": 0,
+#         "odd_count": 0,
+#         "unique_count": 0,
+#     }
+
+#   even_count = sum(1 for n in numbers if n % 2 == 0)
+#   odd_count = len(numbers) - even_count
+
+#   return {
+#       "min": min(numbers),
+#       "max": max(numbers),
+#       "mean": sum(numbers) / len(numbers),
+#       "even_count": even_count,
+#       "odd_count": odd_count,
+#       "unique_count": len(set(numbers)),
+#   }
+
+
+
