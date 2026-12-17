@@ -15944,3 +15944,40 @@
 
 
 
+
+# # Day #181 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# def count_characters(text: str) -> dict[str, int]:
+#     """Count the frequency of each non-space character in a case-insensitive manner."""
+#     counts: dict[str, int] = {}
+
+#     for char in text.lower():
+#         if char == " ":
+#             continue
+#         counts[char] = counts.get(char, 0) + 1
+
+#     return counts
+
+
+
+
+# # q2 programme - 
+
+
+
+# def second_largest(numbers: list[int]) -> int | None:
+#     """Return the second-largest distinct integer in numbers, or None if fewer exist."""
+#     largest: int | None = None
+#     second: int | None = None
+
+#     for num in numbers:
+#         if largest is None or num > largest:
+#             if largest is not None:
+#                 second = largest
+#             largest = num
+#         elif num != largest and (second is None or num > second):
+#             second = num
+
+#     return second
