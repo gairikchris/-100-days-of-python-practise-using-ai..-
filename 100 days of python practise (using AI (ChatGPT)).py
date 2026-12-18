@@ -15981,3 +15981,252 @@
 #             second = num
 
 #     return second
+
+
+
+
+# Day #182 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# from __future__ import annotations
+
+# import math
+# from typing import Any
+
+
+# def analyze_inventory(inventory: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Analyze store inventory records and return aggregated metrics.
+
+#     Raises:
+#         TypeError: If ``inventory`` is not a list or any record/field has an invalid type.
+#         ValueError: If any record is missing required keys, has blank strings,
+#             negative/non-finite numbers, or non-positive prices.
+#     """
+#     if not isinstance(inventory, list):
+#         raise TypeError("inventory must be a list of dictionaries.")
+
+#     if not inventory:
+#         return {
+#             "total_items": 0,
+#             "total_value": 0.0,
+#             "categories": {},
+#             "low_stock": [],
+#             "most_valuable_product": None,
+#         }
+
+#     total_value = 0.0
+#     categories: dict[str, dict[str, Any]] = {}
+#     low_stock: list[str] = []
+#     most_valuable_product: dict[str, Any] | None = None
+#     max_stock_value = -1.0
+
+#     required_keys = ("name", "category", "quantity", "price")
+
+#     for index, record in enumerate(inventory):
+#         if not isinstance(record, dict):
+#             raise TypeError(f"Record at index {index} must be a dict.")
+
+#         missing = [key for key in required_keys if key not in record]
+#         if missing:
+#             raise ValueError(
+#                 f"Record at index {index} is missing required keys: {', '.join(missing)}."
+#             )
+
+#         name = record["name"]
+#         category = record["category"]
+#         quantity = record["quantity"]
+#         price = record["price"]
+
+#         if not isinstance(name, str) or not name.strip():
+#             raise ValueError(f"Record at index {index} has an invalid 'name'.")
+#         if not isinstance(category, str) or not category.strip():
+#             raise ValueError(f"Record at index {index} has an invalid 'category'.")
+
+#         # Reject bool because bool is a subclass of int in Python.
+#         if isinstance(quantity, bool) or not isinstance(quantity, int):
+#             raise TypeError(
+#                 f"Record at index {index} ('{name}') must have an integer 'quantity'."
+#             )
+#         if quantity < 0:
+#             raise ValueError(
+#                 f"Record at index {index} ('{name}') cannot have negative quantity."
+#             )
+
+#         if isinstance(price, bool) or not isinstance(price, (int, float)):
+#             raise TypeError(
+#                 f"Record at index {index} ('{name}') must have a numeric 'price'."
+#             )
+#         price_val = float(price)
+#         if not math.isfinite(price_val) or price_val <= 0:
+#             raise ValueError(
+#                 f"Record at index {index} ('{name}') must have a positive finite 'price'."
+#             )
+
+#         name = name.strip()
+#         category = category.strip()
+#         stock_value = quantity * price_val
+
+#         total_value += stock_value
+
+#         cat_bucket = categories.setdefault(
+#             category,
+#             {"products": [], "total_quantity": 0, "total_value": 0.0},
+#         )
+#         cat_bucket["products"].append(name)
+#         cat_bucket["total_quantity"] += quantity
+#         cat_bucket["total_value"] += stock_value
+
+#         if quantity <= 5:
+#             low_stock.append(name)
+
+#         if stock_value > max_stock_value:
+#             max_stock_value = stock_value
+#             most_valuable_product = {
+#                 "name": name,
+#                 "category": category,
+#                 "quantity": quantity,
+#                 "price": price_val,
+#                 "total_value": stock_value,
+#             }
+
+#     return {
+#         "total_items": len(inventory),
+#         "total_value": total_value,
+#         "categories": categories,
+#         "low_stock": low_stock,
+#         "most_valuable_product": most_valuable_product,
+#     }
+
+
+
+# # q2 programme - 
+
+# from __future__ import annotations
+
+# import math
+# from typing import Any
+
+
+# def analyze_transactions(transactions: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Analyze financial transaction records and return aggregated metrics.
+
+#     Raises:
+#         TypeError: If ``transactions`` is not a list or any transaction/field
+#             has an invalid type.
+#         ValueError: If any transaction is missing required keys, has duplicate
+#             ``transaction_id``, invalid ``type``, blank strings, or non-positive/
+#             non-finite ``amount``.
+#     """
+#     if not isinstance(transactions, list):
+#         raise TypeError("transactions must be a list of dictionaries.")
+
+#     if not transactions:
+#         return {
+#             "total_transactions": 0,
+#             "total_income": 0.0,
+#             "total_expenses": 0.0,
+#             "net_balance": 0.0,
+#             "average_amount": 0.0,
+#             "categories": {},
+#             "largest_income": None,
+#             "largest_expense": None,
+#         }
+
+#     required_keys = ("transaction_id", "type", "amount", "category")
+#     seen_ids: set[str] = set()
+
+#     total_income = 0.0
+#     total_expenses = 0.0
+#     total_amount = 0.0
+
+#     categories: dict[str, dict[str, Any]] = {}
+#     largest_income: dict[str, Any] | None = None
+#     largest_expense: dict[str, Any] | None = None
+
+#     for index, tx in enumerate(transactions):
+#         if not isinstance(tx, dict):
+#             raise TypeError(f"Transaction at index {index} must be a dict.")
+
+#         missing = [key for key in required_keys if key not in tx]
+#         if missing:
+#             raise ValueError(
+#                 f"Transaction at index {index} is missing required keys: {', '.join(missing)}."
+#             )
+
+#         tx_id = tx["transaction_id"]
+#         tx_type = tx["type"]
+#         amount = tx["amount"]
+#         category = tx["category"]
+
+#         if not isinstance(tx_id, str) or not tx_id.strip():
+#             raise ValueError(
+#                 f"Transaction at index {index} has an invalid 'transaction_id'."
+#             )
+#         tx_id = tx_id.strip()
+#         if tx_id in seen_ids:
+#             raise ValueError(f"Duplicate transaction_id found: '{tx_id}'.")
+#         seen_ids.add(tx_id)
+
+#         if not isinstance(tx_type, str) or tx_type not in ("income", "expense"):
+#             raise ValueError(
+#                 f"Transaction '{tx_id}' has invalid 'type'; expected 'income' or 'expense'."
+#             )
+
+#         if isinstance(amount, bool) or not isinstance(amount, (int, float)):
+#             raise TypeError(
+#                 f"Transaction '{tx_id}' must have a numeric 'amount'."
+#             )
+#         amount_val = float(amount)
+#         if not math.isfinite(amount_val) or amount_val <= 0:
+#             raise ValueError(
+#                 f"Transaction '{tx_id}' must have a positive finite 'amount'."
+#             )
+
+#         if not isinstance(category, str) or not category.strip():
+#             raise ValueError(
+#                 f"Transaction '{tx_id}' has an invalid 'category'."
+#             )
+#         category = category.strip()
+
+#         total_amount += amount_val
+
+#         cat_bucket = categories.setdefault(
+#             category,
+#             {"count": 0, "total_amount": 0.0, "income": 0.0, "expense": 0.0},
+#         )
+#         cat_bucket["count"] += 1
+#         cat_bucket["total_amount"] += amount_val
+#         cat_bucket[tx_type] += amount_val
+
+#         tx_summary = {
+#             "transaction_id": tx_id,
+#             "type": tx_type,
+#             "amount": amount_val,
+#             "category": category,
+#         }
+
+#         if tx_type == "income":
+#             total_income += amount_val
+#             if largest_income is None or amount_val > largest_income["amount"]:
+#                 largest_income = tx_summary
+#         else:
+#             total_expenses += amount_val
+#             if largest_expense is None or amount_val > largest_expense["amount"]:
+#                 largest_expense = tx_summary
+
+#     count = len(transactions)
+
+#     return {
+#         "total_transactions": count,
+#         "total_income": total_income,
+#         "total_expenses": total_expenses,
+#         "net_balance": total_income - total_expenses,
+#         "average_amount": total_amount / count,
+#         "categories": categories,
+#         "largest_income": largest_income,
+#         "largest_expense": largest_expense,
+#     }
+
+
+
