@@ -16230,3 +16230,52 @@
 
 
 
+
+
+
+# Day #183 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+
+
+# from collections import Counter
+
+
+# def count_character_frequency(text: str) -> dict[str, int]:
+#     """Count character frequencies in a string, ignoring whitespace and case."""
+#     if not isinstance(text, str):
+#         raise TypeError(f"Expected str, got {type(text).__name__}")
+
+#     counts: Counter[str] = Counter()
+#     for char in text.lower():
+#         if not char.isspace():
+#             counts[char] += 1
+
+#     return dict(counts)
+
+
+
+
+# # q2 programme - 
+
+
+
+# def find_common_elements(list1: list[int], list2: list[int]) -> list[int]:
+#     """Return unique common elements preserving first-seen order in list1."""
+#     for name, items in (("list1", list1), ("list2", list2)):
+#         if not isinstance(items, list):
+#             raise TypeError(f"{name} must be a list of int, got {type(items).__name__}")
+#         if not all(isinstance(x, int) and not isinstance(x, bool) for x in items):
+#             raise TypeError(f"{name} must contain only int values (excluding bool)")
+
+#     lookup = set(list2)
+#     seen: set[int] = set()
+#     result: list[int] = []
+
+#     for item in list1:
+#         if item in lookup and item not in seen:
+#             seen.add(item)
+#             result.append(item)
+
+#     return result
