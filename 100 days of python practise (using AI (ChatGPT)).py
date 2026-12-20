@@ -16279,3 +16279,390 @@
 #             result.append(item)
 
 #     return result
+
+
+
+
+
+
+# Day #184 of #100 days of python practise using ai.. 
+
+
+
+# # q1 programme - 
+
+# from __future__ import annotations
+
+# import math
+# from typing import Any
+
+
+# def _is_number(value: Any) -> bool:
+#     """Return True for finite int/float values, explicitly rejecting booleans."""
+#     return (
+#         isinstance(value, (int, float))
+#         and not isinstance(value, bool)
+#         and math.isfinite(value)
+#     )
+
+
+# def _validate_student(record: Any, index: int) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+#     """Validate a single student record without mutating it.
+
+#     Returns (valid_payload, error_payload).
+#     """
+#     if not isinstance(record, dict):
+#         return None, {"index": index, "name": None, "reason": "Record must be a dict."}
+
+#     name = record.get("name")
+#     if not isinstance(name, str) or not name.strip():
+#         return None, {"index": index, "name": name, "reason": "Invalid or empty name."}
+
+#     clean_name = name.strip()
+
+#     marks = record.get("marks")
+#     if not isinstance(marks, list):
+#         return None, {"index": index, "name": clean_name, "reason": "Marks must be a list."}
+#     if len(marks) == 0:
+#         return None, {"index": index, "name": clean_name, "reason": "Marks list is empty."}
+
+#     for m in marks:
+#         if not _is_number(m) or not (0 <= m <= 100):
+#             return None, {
+#                 "index": index,
+#                 "name": clean_name,
+#                 "reason": f"Invalid mark value: {m!r} (expected number in 0..100).",
+#             }
+
+#     attendance = record.get("attendance")
+#     if not _is_number(attendance) or not (0 <= attendance <= 100):
+#         return None, {
+#             "index": index,
+#             "name": clean_name,
+#             "reason": f"Invalid attendance: {attendance!r} (expected number in 0..100).",
+#         }
+
+#     average = sum(marks) / len(marks)
+#     if average >= 90:
+#         category = "Excellent"
+#     elif average >= 75:
+#         category = "Good"
+#     elif average >= 50:
+#         category = "Average"
+#     else:
+#         category = "Poor"
+
+#     return (
+#         {
+#             "name": clean_name,
+#             "average": round(average, 2),
+#             "attendance": float(attendance),
+#             "category": category,
+#         },
+#         None,
+#     )
+
+
+# def analyze_student_performance(students: list[dict]) -> dict[str, Any]:
+#     """Validate student records, compute averages/categories, and return analytics."""
+#     category_counts = {
+#         "Excellent": 0,
+#         "Good": 0,
+#         "Average": 0,
+#         "Poor": 0,
+#     }
+
+#     if not isinstance(students, list):
+#         return {
+#             "students": [],
+#             "top_student": None,
+#             "top_average": None,
+#             "class_average": None,
+#             "category_counts": category_counts,
+#             "valid_count": 0,
+#             "invalid_count": 0,
+#             "invalid_records": [{"index": None, "name": None, "reason": "Input must be a list."}],
+#         }
+
+#     if not students:
+#         return {
+#             "students": [],
+#             "top_student": None,
+#             "top_average": None,
+#             "class_average": None,
+#             "category_counts": category_counts,
+#             "valid_count": 0,
+#             "invalid_count": 0,
+#             "invalid_records": [],
+#         }
+
+#     valid_results: list[dict[str, Any]] = []
+#     invalid_records: list[dict[str, Any]] = []
+
+#     for idx, record in enumerate(students):
+#         valid, error = _validate_student(record, idx)
+#         if valid is not None:
+#             valid_results.append(valid)
+#             category_counts[valid["category"]] += 1
+#         else:
+#             invalid_records.append(error)
+
+#     if not valid_results:
+#         return {
+#             "students": [],
+#             "top_student": None,
+#             "top_average": None,
+#             "class_average": None,
+#             "category_counts": category_counts,
+#             "valid_count": 0,
+#             "invalid_count": len(invalid_records),
+#             "invalid_records": invalid_records,
+#         }
+
+#     top_entry = max(valid_results, key=lambda s: s["average"])
+#     class_average = sum(s["average"] for s in valid_results) / len(valid_results)
+
+#     return {
+#         "students": valid_results,
+#         "top_student": top_entry["name"],
+#         "top_average": top_entry["average"],
+#         "class_average": round(class_average, 2),
+#         "category_counts": category_counts,
+#         "valid_count": len(valid_results),
+#         "invalid_count": len(invalid_records),
+#         "invalid_records": invalid_records,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_data = [
+#         {"name": "Aarav", "marks": [95, 92, 88, 96], "attendance": 94},
+#         {"name": "Diya", "marks": [78, 81, 74, 77], "attendance": 88},
+#         {"name": "Rohan", "marks": [55, 60, 52, 58], "attendance": 75},
+#         {"name": "Meera", "marks": [40, 45, 38], "attendance": 65},
+#         {"name": "BadBool", "marks": [True, 80, 90], "attendance": 85},
+#         {"name": "EmptyMarks", "marks": [], "attendance": 90},
+#         {"name": "OutOfRange", "marks": [105, 80], "attendance": 80},
+#     ]
+
+#     snapshot = repr(sample_data)
+#     report = analyze_student_performance(sample_data)
+
+#     assert repr(sample_data) == snapshot, "Input was mutated!"
+#     print(report)
+
+
+
+
+
+#     # q2 programme - 
+
+
+
+#     from __future__ import annotations
+
+# import math
+# from typing import Any
+
+
+# def _is_positive_number(value: Any) -> bool:
+#     """Return True for finite positive int/float values, explicitly rejecting booleans."""
+#     return (
+#         isinstance(value, (int, float))
+#         and not isinstance(value, bool)
+#         and math.isfinite(value)
+#         and value > 0
+#     )
+
+
+# def _normalize_id(tx_id: Any) -> tuple[bool, Any]:
+#     """Validate transaction_id and return a hashable key for uniqueness checks."""
+#     if isinstance(tx_id, bool) or tx_id is None:
+#         return False, None
+#     if isinstance(tx_id, str):
+#         cleaned = tx_id.strip()
+#         return (bool(cleaned), cleaned)
+#     if isinstance(tx_id, int):
+#         return True, tx_id
+#     return False, None
+
+
+# def _empty_report(
+#     invalid_count: int = 0,
+#     invalid_records: list[dict[str, Any]] | None = None,
+# ) -> dict[str, Any]:
+#     return {
+#         "total_credits": 0.0,
+#         "total_debits": 0.0,
+#         "net_balance": 0.0,
+#         "top_customer": None,
+#         "top_net_balance": None,
+#         "customers": {},
+#         "valid_count": 0,
+#         "invalid_count": invalid_count,
+#         "invalid_records": invalid_records or [],
+#     }
+
+
+# def analyze_transactions(transactions: list[dict]) -> dict[str, Any]:
+#     """Validate transactions, enforce unique IDs, and return financial analytics."""
+#     if not isinstance(transactions, list):
+#         return _empty_report(
+#             invalid_count=1,
+#             invalid_records=[{"index": None, "transaction_id": None, "reason": "Input must be a list."}],
+#         )
+
+#     if not transactions:
+#         return _empty_report()
+
+#     seen_ids: set[Any] = set()
+#     valid_records: list[dict[str, Any]] = []
+#     invalid_records: list[dict[str, Any]] = []
+
+#     # Pass 1: structural & field validation; collect candidate IDs to detect duplicates across the dataset.
+#     id_counts: dict[Any, int] = {}
+#     candidates: list[tuple[int, dict[str, Any] | None, dict[str, Any] | None]] = []
+
+#     for idx, tx in enumerate(transactions):
+#         if not isinstance(tx, dict):
+#             candidates.append((idx, None, {"index": idx, "transaction_id": None, "reason": "Record must be a dict."}))
+#             continue
+
+#         raw_id = tx.get("transaction_id")
+#         id_ok, tx_id = _normalize_id(raw_id)
+#         if not id_ok:
+#             candidates.append((idx, None, {"index": idx, "transaction_id": raw_id, "reason": "Invalid or missing transaction_id."}))
+#             continue
+
+#         raw_customer = tx.get("customer")
+#         if not isinstance(raw_customer, str) or not raw_customer.strip():
+#             candidates.append((idx, None, {"index": idx, "transaction_id": tx_id, "reason": "Invalid or empty customer name."}))
+#             continue
+
+#         amount = tx.get("amount")
+#         if not _is_positive_number(amount):
+#             candidates.append((idx, None, {"index": idx, "transaction_id": tx_id, "reason": f"Invalid amount: {amount!r} (expected positive finite number)."}))
+#             continue
+
+#         tx_type = tx.get("type")
+#         if not isinstance(tx_type, str) or tx_type.strip().lower() not in {"credit", "debit"}:
+#             candidates.append((idx, None, {"index": idx, "transaction_id": tx_id, "reason": f"Invalid type: {tx_type!r} (expected 'credit' or 'debit')."}))
+#             continue
+
+#         normalized_tx = {
+#             "transaction_id": tx_id,
+#             "customer": raw_customer.strip(),
+#             "amount": float(amount),
+#             "type": tx_type.strip().lower(),
+#         }
+#         id_counts[tx_id] = id_counts.get(tx_id, 0) + 1
+#         candidates.append((idx, normalized_tx, None))
+
+#     # Pass 2: reject any transaction whose ID appears more than once anywhere in the dataset.
+#     for idx, normalized_tx, err in candidates:
+#         if err is not None:
+#             invalid_records.append(err)
+#             continue
+
+#         tx_id = normalized_tx["transaction_id"]
+#         if id_counts[tx_id] > 1:
+#             seen_ids.add(tx_id)
+#             invalid_records.append({
+#                 "index": idx,
+#                 "transaction_id": tx_id,
+#                 "reason": "Duplicate transaction_id across dataset.",
+#             })
+#             continue
+
+#         valid_records.append(normalized_tx)
+
+#     if not valid_records:
+#         return _empty_report(
+#             invalid_count=len(invalid_records),
+#             invalid_records=invalid_records,
+#         )
+
+#     total_credits = 0.0
+#     total_debits = 0.0
+#     grouped: dict[str, dict[str, Any]] = {}
+
+#     for tx in valid_records:
+#         customer = tx["customer"]
+#         amount = tx["amount"]
+#         tx_type = tx["type"]
+
+#         if customer not in grouped:
+#             grouped[customer] = {
+#                 "credits": 0.0,
+#                 "debits": 0.0,
+#                 "net_balance": 0.0,
+#                 "transaction_count": 0,
+#                 "transactions": [],
+#             }
+
+#         bucket = grouped[customer]
+#         if tx_type == "credit":
+#             total_credits += amount
+#             bucket["credits"] += amount
+#         else:
+#             total_debits += amount
+#             bucket["debits"] += amount
+
+#         bucket["transaction_count"] += 1
+#         bucket["transactions"].append({
+#             "transaction_id": tx["transaction_id"],
+#             "amount": amount,
+#             "type": tx_type,
+#         })
+
+#     customers_summary: dict[str, dict[str, Any]] = {}
+#     top_customer: str | None = None
+#     top_net_balance: float | None = None
+
+#     for customer, bucket in grouped.items():
+#         net = bucket["credits"] - bucket["debits"]
+#         summary = {
+#             "credits": round(bucket["credits"], 2),
+#             "debits": round(bucket["debits"], 2),
+#             "net_balance": round(net, 2),
+#             "transaction_count": bucket["transaction_count"],
+#             "transactions": bucket["transactions"],
+#         }
+#         customers_summary[customer] = summary
+
+#         if top_net_balance is None or net > top_net_balance:
+#             top_net_balance = net
+#             top_customer = customer
+
+#     net_balance = total_credits - total_debits
+
+#     return {
+#         "total_credits": round(total_credits, 2),
+#         "total_debits": round(total_debits, 2),
+#         "net_balance": round(net_balance, 2),
+#         "top_customer": top_customer,
+#         "top_net_balance": round(top_net_balance, 2) if top_net_balance is not None else None,
+#         "customers": customers_summary,
+#         "valid_count": len(valid_records),
+#         "invalid_count": len(invalid_records),
+#         "invalid_records": invalid_records,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample_transactions = [
+#         {"transaction_id": "T101", "customer": "Aarav", "amount": 1500, "type": "credit"},
+#         {"transaction_id": "T102", "customer": "Aarav", "amount": 400, "type": "debit"},
+#         {"transaction_id": "T103", "customer": "Diya", "amount": 2200, "type": "credit"},
+#         {"transaction_id": "T104", "customer": "Rohan", "amount": 900, "type": "credit"},
+#         {"transaction_id": "T105", "customer": "Rohan", "amount": 1200, "type": "debit"},
+#         {"transaction_id": "T103", "customer": "Diya", "amount": 500, "type": "debit"},  # duplicate ID
+#         {"transaction_id": "T106", "customer": "Meera", "amount": True, "type": "credit"},  # bool rejected
+#         {"transaction_id": "T107", "customer": "Kabir", "amount": -50, "type": "debit"},  # non-positive
+#     ]
+
+#     snapshot = repr(sample_transactions)
+#     report = analyze_transactions(sample_transactions)
+
+#     assert repr(sample_transactions) == snapshot, "Input was mutated!"
+#     print(report)
