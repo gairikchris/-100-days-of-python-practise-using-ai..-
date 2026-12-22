@@ -16671,521 +16671,608 @@
 
 
 
-# Day #185 of #100 days of python practis using ai.. 
-
-# q1 programme - 
-
-from __future__ import annotations
-
-from copy import deepcopy
-from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation
-from typing import Any
-
-
-REQUIRED_KEYS = {"transaction_id", "account_id", "type", "amount", "timestamp"}
-VALID_TYPES = {"credit", "debit"}
-
-
-def _parse_timestamp(value: Any) -> datetime | None:
-    """Parse an ISO 8601 string into a comparable UTC-aware datetime."""
-    if not isinstance(value, str) or not value.strip():
-        return None
-    normalized = value.strip()
-    if normalized.endswith("Z"):
-        normalized = normalized[:-1] + "+00:00"
-    try:
-        dt = datetime.fromisoformat(normalized)
-    except ValueError:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
-
-
-def _parse_amount(value: Any) -> Decimal | None:
-    """Validate and convert a positive int/float (excluding bool, NaN, Inf) to Decimal."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    try:
-        amount = Decimal(str(value))
-    except InvalidOperation:
-        return None
-    if not amount.is_finite() or amount <= 0:
-        return None
-    return amount
-
-
-def reconcile_transactions(transactions: list[dict], accounts: dict) -> dict:
-    """
-    Reconcile financial transactions against account balances without mutating inputs.
-
-    Args:
-        transactions: List of transaction dicts.
-        accounts: Mapping of account_id -> initial numeric balance.
-
-    Returns:
-        Detailed reconciliation report dictionary.
-    """
-    if not isinstance(transactions, list):
-        raise TypeError("transactions must be a list of dicts")
-    if not isinstance(accounts, dict):
-        raise TypeError("accounts must be a dict")
-
-    # Copy initial balances so caller inputs are never mutated.
-    initial_balances: dict[str, Decimal] = {}
-    for acc_id, balance in accounts.items():
-        if isinstance(balance, bool) or not isinstance(balance, (int, float)):
-            raise ValueError(f"Invalid initial balance for account '{acc_id}'")
-        bal_dec = Decimal(str(balance))
-        if not bal_dec.is_finite():
-            raise ValueError(f"Non-finite initial balance for account '{acc_id}'")
-        initial_balances[acc_id] = bal_dec
-
-    current_balances: dict[str, Decimal] = dict(initial_balances)
-    total_credits: dict[str, Decimal] = {acc_id: Decimal("0") for acc_id in initial_balances}
-    total_debits: dict[str, Decimal] = {acc_id: Decimal("0") for acc_id in initial_balances}
-    histories: dict[str, list[dict[str, Any]]] = {acc_id: [] for acc_id in initial_balances}
-
-    seen_ids: set[str] = set()
-    failed_transactions: list[dict[str, Any]] = []
-    successful_count = 0
-    failed_count = 0
-
-    def record_failure(raw_tx: Any, reason: str, parsed_dt: datetime | None = None) -> None:
-        nonlocal failed_count
-        failed_count += 1
-        tx_copy = deepcopy(raw_tx) if isinstance(raw_tx, dict) else {"raw": deepcopy(raw_tx)}
-        failure_entry = {
-            "transaction": tx_copy,
-            "reason": reason,
-            "_sort_dt": parsed_dt,
-        }
-        failed_transactions.append(failure_entry)
-
-        # Attach failure record to account history if the account exists.
-        if isinstance(raw_tx, dict):
-            acc_id = raw_tx.get("account_id")
-            if isinstance(acc_id, str) and acc_id in histories:
-                histories[acc_id].append(
-                    {
-                        "transaction_id": raw_tx.get("transaction_id"),
-                        "type": raw_tx.get("type"),
-                        "amount": raw_tx.get("amount"),
-                        "timestamp": raw_tx.get("timestamp"),
-                        "status": "failed",
-                        "reason": reason,
-                        "balance_after": current_balances[acc_id],
-                    }
-                )
-
-    # Phase 1: Structural validation, timestamp parsing, and duplicate detection.
-    valid_candidates: list[tuple[datetime, int, dict[str, Any], Decimal]] = []
-
-    for index, tx in enumerate(transactions):
-        if not isinstance(tx, dict):
-            record_failure(tx, "Invalid transaction structure: expected a dict")
-            continue
-
-        missing = REQUIRED_KEYS - set(tx.keys())
-        if missing:
-            record_failure(tx, f"Missing required fields: {sorted(missing)}")
-            continue
-
-        tx_id = tx["transaction_id"]
-        if not isinstance(tx_id, str) or not tx_id.strip():
-            record_failure(tx, "Invalid transaction_id: must be a non-empty string")
-            continue
-
-        acc_id = tx["account_id"]
-        if not isinstance(acc_id, str) or acc_id not in initial_balances:
-            record_failure(tx, f"Unknown account_id: '{acc_id}'")
-            continue
-
-        tx_type = tx["type"]
-        if tx_type not in VALID_TYPES:
-            record_failure(tx, f"Invalid transaction type: '{tx_type}'")
-            continue
-
-        amount = _parse_amount(tx["amount"])
-        if amount is None:
-            record_failure(tx, "Invalid amount: must be a positive finite number")
-            continue
-
-        parsed_dt = _parse_timestamp(tx["timestamp"])
-        if parsed_dt is None:
-            record_failure(tx, "Invalid timestamp: must be a valid ISO 8601 string")
-            continue
-
-        if tx_id in seen_ids:
-            record_failure(tx, f"Duplicate transaction_id: '{tx_id}'", parsed_dt=parsed_dt)
-            continue
-
-        seen_ids.add(tx_id)
-        valid_candidates.append((parsed_dt, index, deepcopy(tx), amount))
-
-    # Phase 2: Process valid transactions chronologically (tie-break by original index).
-    valid_candidates.sort(key=lambda item: (item[0], item[1]))
-
-    for parsed_dt, _index, tx, amount in valid_candidates:
-        acc_id = tx["account_id"]
-        tx_type = tx["type"]
-        balance = current_balances[acc_id]
-
-        if tx_type == "debit" and balance < amount:
-            reason = (
-                f"Insufficient funds: balance {balance} is less than debit amount {amount}"
-            )
-            record_failure(tx, reason, parsed_dt=parsed_dt)
-            continue
-
-        if tx_type == "credit":
-            current_balances[acc_id] = balance + amount
-            total_credits[acc_id] += amount
-        else:
-            current_balances[acc_id] = balance - amount
-            total_debits[acc_id] += amount
-
-        successful_count += 1
-        histories[acc_id].append(
-            {
-                "transaction_id": tx["transaction_id"],
-                "type": tx_type,
-                "amount": amount,
-                "timestamp": tx["timestamp"],
-                "status": "success",
-                "balance_after": current_balances[acc_id],
-            }
-        )
-
-    # Clean internal sort helper from failed transaction entries.
-    cleaned_failures = [
-        {
-            "transaction": entry["transaction"],
-            "reason": entry["reason"],
-        }
-        for entry in failed_transactions
-    ]
-
-    account_totals = {
-        acc_id: {
-            "total_credits": total_credits[acc_id],
-            "total_debits": total_debits[acc_id],
-        }
-        for acc_id in initial_balances
-    }
-
-    return {
-        "initial_balances": initial_balances,
-        "final_balances": current_balances,
-        "successful_transaction_count": successful_count,
-        "failed_transaction_count": failed_count,
-        "totals_per_account": account_totals,
-        "failed_transactions": cleaned_failures,
-        "account_histories": histories,
-    }
-
-
-
-
-
-    # q2 programme - 
-
-    from __future__ import annotations
-
-from collections import defaultdict, deque
-from copy import deepcopy
-import heapq
-from typing import Any
-
-
-REQUIRED_KEYS = {"task_id", "duration", "priority", "dependencies", "resources"}
-
-
-def _is_valid_int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def schedule_tasks(tasks: list[dict]) -> dict:
-    """
-    Schedule tasks with dependencies, priorities, and exclusive resource constraints.
-
-    Does not use external scheduling libraries and preserves the original input data.
-    """
-    if not isinstance(tasks, list):
-        raise TypeError("tasks must be a list of dicts")
-
-    unscheduled: list[dict[str, Any]] = []
-    valid_tasks: dict[str, dict[str, Any]] = {}
-    seen_ids: set[str] = set()
-    duplicate_ids: set[str] = set()
-
-    def record_unscheduled(raw_task: Any, reason: str) -> None:
-        task_copy = deepcopy(raw_task) if isinstance(raw_task, dict) else {"raw": deepcopy(raw_task)}
-        unscheduled.append({"task": task_copy, "reason": reason})
-
-    # 1. Validate task definitions and detect duplicate IDs.
-    for raw_task in tasks:
-        if not isinstance(raw_task, dict):
-            record_unscheduled(raw_task, "Invalid task definition: expected a dict")
-            continue
-
-        missing = REQUIRED_KEYS - set(raw_task.keys())
-        if missing:
-            record_unscheduled(raw_task, f"Missing required fields: {sorted(missing)}")
-            continue
-
-        task_id = raw_task["task_id"]
-        if not isinstance(task_id, str) or not task_id.strip():
-            record_unscheduled(raw_task, "Invalid task_id: must be a non-empty string")
-            continue
-
-        if task_id in seen_ids:
-            duplicate_ids.add(task_id)
-            record_unscheduled(raw_task, f"Duplicate task_id: '{task_id}'")
-            continue
-
-        duration = raw_task["duration"]
-        if not _is_valid_int(duration) or duration <= 0:
-            record_unscheduled(raw_task, "Invalid duration: must be a positive integer")
-            continue
-
-        priority = raw_task["priority"]
-        if not _is_valid_int(priority):
-            record_unscheduled(raw_task, "Invalid priority: must be an integer")
-            continue
-
-        deps = raw_task["dependencies"]
-        if not isinstance(deps, list) or not all(isinstance(d, str) and d.strip() for d in deps):
-            record_unscheduled(raw_task, "Invalid dependencies: must be a list of task_id strings")
-            continue
-
-        resources = raw_task["resources"]
-        if not isinstance(resources, list) or not all(isinstance(r, str) and r.strip() for r in resources):
-            record_unscheduled(raw_task, "Invalid resources: must be a list of resource ID strings")
-            continue
-
-        seen_ids.add(task_id)
-        valid_tasks[task_id] = {
-            "task_id": task_id,
-            "duration": duration,
-            "priority": priority,
-            "dependencies": list(dict.fromkeys(deps)),  # preserve order, deduplicate
-            "resources": list(dict.fromkeys(resources)),
-        }
-
-    # Remove any task that had a duplicate ID from the schedulable pool so references stay clean.
-    if duplicate_ids:
-        for dup_id in duplicate_ids:
-            valid_tasks.pop(dup_id, None)
-
-    # 2. Detect missing dependencies (and self-dependencies).
-    schedulable_ids = set(valid_tasks.keys())
-    blocked_by_missing: set[str] = set()
-
-    for tid, task in list(valid_tasks.items()):
-        missing_deps = [d for d in task["dependencies"] if d not in schedulable_ids]
-        if missing_deps:
-            blocked_by_missing.add(tid)
-            record_unscheduled(
-                tasks_by_id_lookup(tasks, tid),
-                f"Missing dependencies: {missing_deps}",
-            )
-
-    for tid in blocked_by_missing:
-        valid_tasks.pop(tid, None)
-
-    # 3. Detect circular dependencies using Kahn's algorithm on the remaining graph.
-    remaining_ids = set(valid_tasks.keys())
-    in_degree: dict[str, int] = {tid: 0 for tid in remaining_ids}
-    dependents: dict[str, list[str]] = defaultdict(list)
-
-    for tid, task in valid_tasks.items():
-        for dep in task["dependencies"]:
-            if dep in remaining_ids:
-                in_degree[tid] += 1
-                dependents[dep].append(tid)
-
-    topo_queue = deque(sorted(tid for tid, deg in in_degree.items() if deg == 0))
-    topo_visited = 0
-    while topo_queue:
-        curr = topo_queue.popleft()
-        topo_visited += 1
-        for nxt in dependents[curr]:
-            in_degree[nxt] -= 1
-            if in_degree[nxt] == 0:
-                topo_queue.append(nxt)
-
-    cycle_nodes: set[str] = set()
-    if topo_visited < len(remaining_ids):
-        # Find nodes still participating in or downstream of cycles.
-        cycle_nodes = {tid for tid, deg in in_degree.items() if deg > 0}
-        downstream_queue = deque(cycle_nodes)
-        while downstream_queue:
-            curr = downstream_queue.popleft()
-            for nxt in dependents[curr]:
-                if nxt not in cycle_nodes:
-                    cycle_nodes.add(nxt)
-                    downstream_queue.append(nxt)
-
-        for tid in sorted(cycle_nodes):
-            record_unscheduled(
-                tasks_by_id_lookup(tasks, tid),
-                "Circular dependency detected",
-            )
-            valid_tasks.pop(tid, None)
-
-    # Rebuild dependency graph for DAG-valid tasks.
-    active_ids = set(valid_tasks.keys())
-    remaining_deps: dict[str, int] = {
-        tid: len(valid_tasks[tid]["dependencies"]) for tid in active_ids
-    }
-    adj_dependents: dict[str, list[str]] = defaultdict(list)
-    for tid, task in valid_tasks.items():
-        for dep in task["dependencies"]:
-            adj_dependents[dep].append(tid)
-
-    # 5-8. Event-driven priority scheduler with exclusive resource locking.
-    # Ready heap stores (-priority, task_id) so higher priority runs first.
-    ready_heap: list[tuple[int, str]] = []
-    for tid in active_ids:
-        if remaining_deps[tid] == 0:
-            heapq.heappush(ready_heap, (-valid_tasks[tid]["priority"], tid))
-
-    # Active running tasks: (completion_time, task_id)
-    running_heap: list[tuple[int, str]] = []
-    busy_resources: set[str] = set()
-    completed_at: dict[str, int] = {}
-    schedule: dict[str, dict[str, Any]] = {}
-    resource_usage_intervals: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
-
-    current_time = 0
-
-    def try_dispatch_ready(now: int) -> None:
-        deferred: list[tuple[int, str]] = []
-        while ready_heap:
-            neg_prio, tid = heapq.heappop(ready_heap)
-            req_resources = valid_tasks[tid]["resources"]
-            if any(res in busy_resources for res in req_resources):
-                deferred.append((neg_prio, tid))
-                continue
-
-            # Allocate resources exclusively and start task.
-            for res in req_resources:
-                busy_resources.add(res)
-
-            duration = valid_tasks[tid]["duration"]
-            end_time = now + duration
-            heapq.heappush(running_heap, (end_time, tid))
-
-            schedule[tid] = {
-                "task_id": tid,
-                "start_time": now,
-                "end_time": end_time,
-                "duration": duration,
-                "priority": valid_tasks[tid]["priority"],
-                "resources": list(req_resources),
-                "dependencies": list(valid_tasks[tid]["dependencies"]),
-            }
-            for res in req_resources:
-                resource_usage_intervals[res].append((now, end_time, tid))
-
-        for item in deferred:
-            heapq.heappush(ready_heap, item)
-
-    try_dispatch_ready(current_time)
-
-    while running_heap:
-        next_finish_time = running_heap[0][0]
-        current_time = next_finish_time
-
-        finished_now: list[str] = []
-        while running_heap and running_heap[0][0] == current_time:
-            end_time, tid = heapq.heappop(running_heap)
-            completed_at[tid] = end_time
-            for res in valid_tasks[tid]["resources"]:
-                busy_resources.discard(res)
-            finished_now.append(tid)
-
-        for tid in finished_now:
-            for nxt in adj_dependents[tid]:
-                remaining_deps[nxt] -= 1
-                if remaining_deps[nxt] == 0:
-                    heapq.heappush(ready_heap, (-valid_tasks[nxt]["priority"], nxt))
-
-        try_dispatch_ready(current_time)
-
-    total_completion_time = max(completed_at.values(), default=0)
-
-    # 9. Critical path (longest duration chain among scheduled tasks).
-    critical_path = _compute_critical_path(schedule, valid_tasks, total_completion_time)
-
-    # 10. Resource utilization summary.
-    resource_summary: dict[str, dict[str, Any]] = {}
-    for res, intervals in sorted(resource_usage_intervals.items()):
-        busy_time = sum(end - start for start, end, _ in intervals)
-        utilization = (busy_time / total_completion_time) if total_completion_time > 0 else 0.0
-        resource_summary[res] = {
-            "busy_time": busy_time,
-            "total_time": total_completion_time,
-            "utilization": round(utilization, 4),
-            "tasks": sorted({tid for _, _, tid in intervals}),
-        }
-
-    ordered_schedule = [schedule[tid] for tid in sorted(schedule, key=lambda k: (schedule[k]["start_time"], k))]
-
-    return {
-        "execution_schedule": ordered_schedule,
-        "total_project_completion_time": total_completion_time,
-        "critical_path": critical_path,
-        "unscheduled_tasks": unscheduled,
-        "resource_utilization": resource_summary,
-    }
-
-
-def tasks_by_id_lookup(tasks: list[dict], task_id: str) -> dict[str, Any] | None:
-    for tx in tasks:
-        if isinstance(tx, dict) and tx.get("task_id") == task_id:
-            return tx
-    return None
-
-
-def _compute_critical_path(
-    schedule: dict[str, dict[str, Any]],
-    valid_tasks: dict[str, dict[str, Any]],
-    total_completion_time: int,
-) -> list[str]:
-    """Find the longest dependency-respecting execution chain ending at total_completion_time."""
-    if not schedule:
-        return []
-
-    memo: dict[str, tuple[int, list[str]]] = {}
-
-    def longest_to(tid: str) -> tuple[int, list[str]]:
-        if tid in memo:
-            return memo[tid]
-
-        task_end = schedule[tid]["end_time"]
-        deps = [d for d in valid_tasks[tid]["dependencies"] if d in schedule]
-
-        if not deps:
-            res = (task_end, [tid])
-            memo[tid] = res
-            return res
-
-        best_dep = max(deps, key=lambda d: longest_to(d)[0])
-        best_length, best_prefix = longest_to(best_dep)
-        res = (max(task_end, best_length + schedule[tid]["duration"]), best_prefix + [tid])
-        memo[tid] = res
-        return res
-
-    end_candidates = [
-        tid for tid, entry in schedule.items() if entry["end_time"] == total_completion_time
-    ]
-    if not end_candidates:
-        end_candidates = list(schedule.keys())
-
-    best_tid = max(end_candidates, key=lambda tid: (schedule[tid]["end_time"], longest_to(tid)[0]))
-    _, path = longest_to(best_tid)
-    return path
-
+# # Day #185 of #100 days of python practis using ai.. 
+
+# # q1 programme - 
+
+# from __future__ import annotations
+
+# from copy import deepcopy
+# from datetime import datetime, timezone
+# from decimal import Decimal, InvalidOperation
+# from typing import Any
+
+
+# REQUIRED_KEYS = {"transaction_id", "account_id", "type", "amount", "timestamp"}
+# VALID_TYPES = {"credit", "debit"}
+
+
+# def _parse_timestamp(value: Any) -> datetime | None:
+#     """Parse an ISO 8601 string into a comparable UTC-aware datetime."""
+#     if not isinstance(value, str) or not value.strip():
+#         return None
+#     normalized = value.strip()
+#     if normalized.endswith("Z"):
+#         normalized = normalized[:-1] + "+00:00"
+#     try:
+#         dt = datetime.fromisoformat(normalized)
+#     except ValueError:
+#         return None
+#     if dt.tzinfo is None:
+#         return dt.replace(tzinfo=timezone.utc)
+#     return dt.astimezone(timezone.utc)
+
+
+# def _parse_amount(value: Any) -> Decimal | None:
+#     """Validate and convert a positive int/float (excluding bool, NaN, Inf) to Decimal."""
+#     if isinstance(value, bool) or not isinstance(value, (int, float)):
+#         return None
+#     try:
+#         amount = Decimal(str(value))
+#     except InvalidOperation:
+#         return None
+#     if not amount.is_finite() or amount <= 0:
+#         return None
+#     return amount
+
+
+# def reconcile_transactions(transactions: list[dict], accounts: dict) -> dict:
+#     """
+#     Reconcile financial transactions against account balances without mutating inputs.
+
+#     Args:
+#         transactions: List of transaction dicts.
+#         accounts: Mapping of account_id -> initial numeric balance.
+
+#     Returns:
+#         Detailed reconciliation report dictionary.
+#     """
+#     if not isinstance(transactions, list):
+#         raise TypeError("transactions must be a list of dicts")
+#     if not isinstance(accounts, dict):
+#         raise TypeError("accounts must be a dict")
+
+#     # Copy initial balances so caller inputs are never mutated.
+#     initial_balances: dict[str, Decimal] = {}
+#     for acc_id, balance in accounts.items():
+#         if isinstance(balance, bool) or not isinstance(balance, (int, float)):
+#             raise ValueError(f"Invalid initial balance for account '{acc_id}'")
+#         bal_dec = Decimal(str(balance))
+#         if not bal_dec.is_finite():
+#             raise ValueError(f"Non-finite initial balance for account '{acc_id}'")
+#         initial_balances[acc_id] = bal_dec
+
+#     current_balances: dict[str, Decimal] = dict(initial_balances)
+#     total_credits: dict[str, Decimal] = {acc_id: Decimal("0") for acc_id in initial_balances}
+#     total_debits: dict[str, Decimal] = {acc_id: Decimal("0") for acc_id in initial_balances}
+#     histories: dict[str, list[dict[str, Any]]] = {acc_id: [] for acc_id in initial_balances}
+
+#     seen_ids: set[str] = set()
+#     failed_transactions: list[dict[str, Any]] = []
+#     successful_count = 0
+#     failed_count = 0
+
+#     def record_failure(raw_tx: Any, reason: str, parsed_dt: datetime | None = None) -> None:
+#         nonlocal failed_count
+#         failed_count += 1
+#         tx_copy = deepcopy(raw_tx) if isinstance(raw_tx, dict) else {"raw": deepcopy(raw_tx)}
+#         failure_entry = {
+#             "transaction": tx_copy,
+#             "reason": reason,
+#             "_sort_dt": parsed_dt,
+#         }
+#         failed_transactions.append(failure_entry)
+
+#         # Attach failure record to account history if the account exists.
+#         if isinstance(raw_tx, dict):
+#             acc_id = raw_tx.get("account_id")
+#             if isinstance(acc_id, str) and acc_id in histories:
+#                 histories[acc_id].append(
+#                     {
+#                         "transaction_id": raw_tx.get("transaction_id"),
+#                         "type": raw_tx.get("type"),
+#                         "amount": raw_tx.get("amount"),
+#                         "timestamp": raw_tx.get("timestamp"),
+#                         "status": "failed",
+#                         "reason": reason,
+#                         "balance_after": current_balances[acc_id],
+#                     }
+#                 )
+
+#     # Phase 1: Structural validation, timestamp parsing, and duplicate detection.
+#     valid_candidates: list[tuple[datetime, int, dict[str, Any], Decimal]] = []
+
+#     for index, tx in enumerate(transactions):
+#         if not isinstance(tx, dict):
+#             record_failure(tx, "Invalid transaction structure: expected a dict")
+#             continue
+
+#         missing = REQUIRED_KEYS - set(tx.keys())
+#         if missing:
+#             record_failure(tx, f"Missing required fields: {sorted(missing)}")
+#             continue
+
+#         tx_id = tx["transaction_id"]
+#         if not isinstance(tx_id, str) or not tx_id.strip():
+#             record_failure(tx, "Invalid transaction_id: must be a non-empty string")
+#             continue
+
+#         acc_id = tx["account_id"]
+#         if not isinstance(acc_id, str) or acc_id not in initial_balances:
+#             record_failure(tx, f"Unknown account_id: '{acc_id}'")
+#             continue
+
+#         tx_type = tx["type"]
+#         if tx_type not in VALID_TYPES:
+#             record_failure(tx, f"Invalid transaction type: '{tx_type}'")
+#             continue
+
+#         amount = _parse_amount(tx["amount"])
+#         if amount is None:
+#             record_failure(tx, "Invalid amount: must be a positive finite number")
+#             continue
+
+#         parsed_dt = _parse_timestamp(tx["timestamp"])
+#         if parsed_dt is None:
+#             record_failure(tx, "Invalid timestamp: must be a valid ISO 8601 string")
+#             continue
+
+#         if tx_id in seen_ids:
+#             record_failure(tx, f"Duplicate transaction_id: '{tx_id}'", parsed_dt=parsed_dt)
+#             continue
+
+#         seen_ids.add(tx_id)
+#         valid_candidates.append((parsed_dt, index, deepcopy(tx), amount))
+
+#     # Phase 2: Process valid transactions chronologically (tie-break by original index).
+#     valid_candidates.sort(key=lambda item: (item[0], item[1]))
+
+#     for parsed_dt, _index, tx, amount in valid_candidates:
+#         acc_id = tx["account_id"]
+#         tx_type = tx["type"]
+#         balance = current_balances[acc_id]
+
+#         if tx_type == "debit" and balance < amount:
+#             reason = (
+#                 f"Insufficient funds: balance {balance} is less than debit amount {amount}"
+#             )
+#             record_failure(tx, reason, parsed_dt=parsed_dt)
+#             continue
+
+#         if tx_type == "credit":
+#             current_balances[acc_id] = balance + amount
+#             total_credits[acc_id] += amount
+#         else:
+#             current_balances[acc_id] = balance - amount
+#             total_debits[acc_id] += amount
+
+#         successful_count += 1
+#         histories[acc_id].append(
+#             {
+#                 "transaction_id": tx["transaction_id"],
+#                 "type": tx_type,
+#                 "amount": amount,
+#                 "timestamp": tx["timestamp"],
+#                 "status": "success",
+#                 "balance_after": current_balances[acc_id],
+#             }
+#         )
+
+#     # Clean internal sort helper from failed transaction entries.
+#     cleaned_failures = [
+#         {
+#             "transaction": entry["transaction"],
+#             "reason": entry["reason"],
+#         }
+#         for entry in failed_transactions
+#     ]
+
+#     account_totals = {
+#         acc_id: {
+#             "total_credits": total_credits[acc_id],
+#             "total_debits": total_debits[acc_id],
+#         }
+#         for acc_id in initial_balances
+#     }
+
+#     return {
+#         "initial_balances": initial_balances,
+#         "final_balances": current_balances,
+#         "successful_transaction_count": successful_count,
+#         "failed_transaction_count": failed_count,
+#         "totals_per_account": account_totals,
+#         "failed_transactions": cleaned_failures,
+#         "account_histories": histories,
+#     }
+
+
+
+
+
+#     # q2 programme - 
+
+#     from __future__ import annotations
+
+# from collections import defaultdict, deque
+# from copy import deepcopy
+# import heapq
+# from typing import Any
+
+
+# REQUIRED_KEYS = {"task_id", "duration", "priority", "dependencies", "resources"}
+
+
+# def _is_valid_int(value: Any) -> bool:
+#     return isinstance(value, int) and not isinstance(value, bool)
+
+
+# def schedule_tasks(tasks: list[dict]) -> dict:
+#     """
+#     Schedule tasks with dependencies, priorities, and exclusive resource constraints.
+
+#     Does not use external scheduling libraries and preserves the original input data.
+#     """
+#     if not isinstance(tasks, list):
+#         raise TypeError("tasks must be a list of dicts")
+
+#     unscheduled: list[dict[str, Any]] = []
+#     valid_tasks: dict[str, dict[str, Any]] = {}
+#     seen_ids: set[str] = set()
+#     duplicate_ids: set[str] = set()
+
+#     def record_unscheduled(raw_task: Any, reason: str) -> None:
+#         task_copy = deepcopy(raw_task) if isinstance(raw_task, dict) else {"raw": deepcopy(raw_task)}
+#         unscheduled.append({"task": task_copy, "reason": reason})
+
+#     # 1. Validate task definitions and detect duplicate IDs.
+#     for raw_task in tasks:
+#         if not isinstance(raw_task, dict):
+#             record_unscheduled(raw_task, "Invalid task definition: expected a dict")
+#             continue
+
+#         missing = REQUIRED_KEYS - set(raw_task.keys())
+#         if missing:
+#             record_unscheduled(raw_task, f"Missing required fields: {sorted(missing)}")
+#             continue
+
+#         task_id = raw_task["task_id"]
+#         if not isinstance(task_id, str) or not task_id.strip():
+#             record_unscheduled(raw_task, "Invalid task_id: must be a non-empty string")
+#             continue
+
+#         if task_id in seen_ids:
+#             duplicate_ids.add(task_id)
+#             record_unscheduled(raw_task, f"Duplicate task_id: '{task_id}'")
+#             continue
+
+#         duration = raw_task["duration"]
+#         if not _is_valid_int(duration) or duration <= 0:
+#             record_unscheduled(raw_task, "Invalid duration: must be a positive integer")
+#             continue
+
+#         priority = raw_task["priority"]
+#         if not _is_valid_int(priority):
+#             record_unscheduled(raw_task, "Invalid priority: must be an integer")
+#             continue
+
+#         deps = raw_task["dependencies"]
+#         if not isinstance(deps, list) or not all(isinstance(d, str) and d.strip() for d in deps):
+#             record_unscheduled(raw_task, "Invalid dependencies: must be a list of task_id strings")
+#             continue
+
+#         resources = raw_task["resources"]
+#         if not isinstance(resources, list) or not all(isinstance(r, str) and r.strip() for r in resources):
+#             record_unscheduled(raw_task, "Invalid resources: must be a list of resource ID strings")
+#             continue
+
+#         seen_ids.add(task_id)
+#         valid_tasks[task_id] = {
+#             "task_id": task_id,
+#             "duration": duration,
+#             "priority": priority,
+#             "dependencies": list(dict.fromkeys(deps)),  # preserve order, deduplicate
+#             "resources": list(dict.fromkeys(resources)),
+#         }
+
+#     # Remove any task that had a duplicate ID from the schedulable pool so references stay clean.
+#     if duplicate_ids:
+#         for dup_id in duplicate_ids:
+#             valid_tasks.pop(dup_id, None)
+
+#     # 2. Detect missing dependencies (and self-dependencies).
+#     schedulable_ids = set(valid_tasks.keys())
+#     blocked_by_missing: set[str] = set()
+
+#     for tid, task in list(valid_tasks.items()):
+#         missing_deps = [d for d in task["dependencies"] if d not in schedulable_ids]
+#         if missing_deps:
+#             blocked_by_missing.add(tid)
+#             record_unscheduled(
+#                 tasks_by_id_lookup(tasks, tid),
+#                 f"Missing dependencies: {missing_deps}",
+#             )
+
+#     for tid in blocked_by_missing:
+#         valid_tasks.pop(tid, None)
+
+#     # 3. Detect circular dependencies using Kahn's algorithm on the remaining graph.
+#     remaining_ids = set(valid_tasks.keys())
+#     in_degree: dict[str, int] = {tid: 0 for tid in remaining_ids}
+#     dependents: dict[str, list[str]] = defaultdict(list)
+
+#     for tid, task in valid_tasks.items():
+#         for dep in task["dependencies"]:
+#             if dep in remaining_ids:
+#                 in_degree[tid] += 1
+#                 dependents[dep].append(tid)
+
+#     topo_queue = deque(sorted(tid for tid, deg in in_degree.items() if deg == 0))
+#     topo_visited = 0
+#     while topo_queue:
+#         curr = topo_queue.popleft()
+#         topo_visited += 1
+#         for nxt in dependents[curr]:
+#             in_degree[nxt] -= 1
+#             if in_degree[nxt] == 0:
+#                 topo_queue.append(nxt)
+
+#     cycle_nodes: set[str] = set()
+#     if topo_visited < len(remaining_ids):
+#         # Find nodes still participating in or downstream of cycles.
+#         cycle_nodes = {tid for tid, deg in in_degree.items() if deg > 0}
+#         downstream_queue = deque(cycle_nodes)
+#         while downstream_queue:
+#             curr = downstream_queue.popleft()
+#             for nxt in dependents[curr]:
+#                 if nxt not in cycle_nodes:
+#                     cycle_nodes.add(nxt)
+#                     downstream_queue.append(nxt)
+
+#         for tid in sorted(cycle_nodes):
+#             record_unscheduled(
+#                 tasks_by_id_lookup(tasks, tid),
+#                 "Circular dependency detected",
+#             )
+#             valid_tasks.pop(tid, None)
+
+#     # Rebuild dependency graph for DAG-valid tasks.
+#     active_ids = set(valid_tasks.keys())
+#     remaining_deps: dict[str, int] = {
+#         tid: len(valid_tasks[tid]["dependencies"]) for tid in active_ids
+#     }
+#     adj_dependents: dict[str, list[str]] = defaultdict(list)
+#     for tid, task in valid_tasks.items():
+#         for dep in task["dependencies"]:
+#             adj_dependents[dep].append(tid)
+
+#     # 5-8. Event-driven priority scheduler with exclusive resource locking.
+#     # Ready heap stores (-priority, task_id) so higher priority runs first.
+#     ready_heap: list[tuple[int, str]] = []
+#     for tid in active_ids:
+#         if remaining_deps[tid] == 0:
+#             heapq.heappush(ready_heap, (-valid_tasks[tid]["priority"], tid))
+
+#     # Active running tasks: (completion_time, task_id)
+#     running_heap: list[tuple[int, str]] = []
+#     busy_resources: set[str] = set()
+#     completed_at: dict[str, int] = {}
+#     schedule: dict[str, dict[str, Any]] = {}
+#     resource_usage_intervals: dict[str, list[tuple[int, int, str]]] = defaultdict(list)
+
+#     current_time = 0
+
+#     def try_dispatch_ready(now: int) -> None:
+#         deferred: list[tuple[int, str]] = []
+#         while ready_heap:
+#             neg_prio, tid = heapq.heappop(ready_heap)
+#             req_resources = valid_tasks[tid]["resources"]
+#             if any(res in busy_resources for res in req_resources):
+#                 deferred.append((neg_prio, tid))
+#                 continue
+
+#             # Allocate resources exclusively and start task.
+#             for res in req_resources:
+#                 busy_resources.add(res)
+
+#             duration = valid_tasks[tid]["duration"]
+#             end_time = now + duration
+#             heapq.heappush(running_heap, (end_time, tid))
+
+#             schedule[tid] = {
+#                 "task_id": tid,
+#                 "start_time": now,
+#                 "end_time": end_time,
+#                 "duration": duration,
+#                 "priority": valid_tasks[tid]["priority"],
+#                 "resources": list(req_resources),
+#                 "dependencies": list(valid_tasks[tid]["dependencies"]),
+#             }
+#             for res in req_resources:
+#                 resource_usage_intervals[res].append((now, end_time, tid))
+
+#         for item in deferred:
+#             heapq.heappush(ready_heap, item)
+
+#     try_dispatch_ready(current_time)
+
+#     while running_heap:
+#         next_finish_time = running_heap[0][0]
+#         current_time = next_finish_time
+
+#         finished_now: list[str] = []
+#         while running_heap and running_heap[0][0] == current_time:
+#             end_time, tid = heapq.heappop(running_heap)
+#             completed_at[tid] = end_time
+#             for res in valid_tasks[tid]["resources"]:
+#                 busy_resources.discard(res)
+#             finished_now.append(tid)
+
+#         for tid in finished_now:
+#             for nxt in adj_dependents[tid]:
+#                 remaining_deps[nxt] -= 1
+#                 if remaining_deps[nxt] == 0:
+#                     heapq.heappush(ready_heap, (-valid_tasks[nxt]["priority"], nxt))
+
+#         try_dispatch_ready(current_time)
+
+#     total_completion_time = max(completed_at.values(), default=0)
+
+#     # 9. Critical path (longest duration chain among scheduled tasks).
+#     critical_path = _compute_critical_path(schedule, valid_tasks, total_completion_time)
+
+#     # 10. Resource utilization summary.
+#     resource_summary: dict[str, dict[str, Any]] = {}
+#     for res, intervals in sorted(resource_usage_intervals.items()):
+#         busy_time = sum(end - start for start, end, _ in intervals)
+#         utilization = (busy_time / total_completion_time) if total_completion_time > 0 else 0.0
+#         resource_summary[res] = {
+#             "busy_time": busy_time,
+#             "total_time": total_completion_time,
+#             "utilization": round(utilization, 4),
+#             "tasks": sorted({tid for _, _, tid in intervals}),
+#         }
+
+#     ordered_schedule = [schedule[tid] for tid in sorted(schedule, key=lambda k: (schedule[k]["start_time"], k))]
+
+#     return {
+#         "execution_schedule": ordered_schedule,
+#         "total_project_completion_time": total_completion_time,
+#         "critical_path": critical_path,
+#         "unscheduled_tasks": unscheduled,
+#         "resource_utilization": resource_summary,
+#     }
+
+
+# def tasks_by_id_lookup(tasks: list[dict], task_id: str) -> dict[str, Any] | None:
+#     for tx in tasks:
+#         if isinstance(tx, dict) and tx.get("task_id") == task_id:
+#             return tx
+#     return None
+
+
+# def _compute_critical_path(
+#     schedule: dict[str, dict[str, Any]],
+#     valid_tasks: dict[str, dict[str, Any]],
+#     total_completion_time: int,
+# ) -> list[str]:
+#     """Find the longest dependency-respecting execution chain ending at total_completion_time."""
+#     if not schedule:
+#         return []
+
+#     memo: dict[str, tuple[int, list[str]]] = {}
+
+#     def longest_to(tid: str) -> tuple[int, list[str]]:
+#         if tid in memo:
+#             return memo[tid]
+
+#         task_end = schedule[tid]["end_time"]
+#         deps = [d for d in valid_tasks[tid]["dependencies"] if d in schedule]
+
+#         if not deps:
+#             res = (task_end, [tid])
+#             memo[tid] = res
+#             return res
+
+#         best_dep = max(deps, key=lambda d: longest_to(d)[0])
+#         best_length, best_prefix = longest_to(best_dep)
+#         res = (max(task_end, best_length + schedule[tid]["duration"]), best_prefix + [tid])
+#         memo[tid] = res
+#         return res
+
+#     end_candidates = [
+#         tid for tid, entry in schedule.items() if entry["end_time"] == total_completion_time
+#     ]
+#     if not end_candidates:
+#         end_candidates = list(schedule.keys())
+
+#     best_tid = max(end_candidates, key=lambda tid: (schedule[tid]["end_time"], longest_to(tid)[0]))
+#     _, path = longest_to(best_tid)
+#     return path
+
+
+
+
+# Day #186 of #100 days of python practise using ai.. 
+
+
+
+# # q1 programme - 
+
+
+# from __future__ import annotations
+
+# import string
+
+
+# def analyze_word_lengths(sentence: str) -> dict:
+#     """Analyze word count, individual word lengths, and longest/shortest words."""
+#     if not isinstance(sentence, str):
+#         raise TypeError("sentence must be a string")
+
+#     cleaned_words = [
+#         token.strip(string.punctuation)
+#         for token in sentence.split()
+#     ]
+#     words = [word for word in cleaned_words if word]
+
+#     if not words:
+#         return {
+#             "word_count": 0,
+#             "word_lengths": {},
+#             "longest_words": [],
+#             "shortest_words": [],
+#         }
+
+#     word_lengths = {word: len(word) for word in words}
+#     max_len = max(word_lengths.values())
+#     min_len = min(word_lengths.values())
+
+#     longest_words = [w for w, length in word_lengths.items() if length == max_len]
+#     shortest_words = [w for w, length in word_lengths.items() if length == min_len]
+
+#     return {
+#         "word_count": len(words),
+#         "word_lengths": word_lengths,
+#         "longest_words": longest_words,
+#         "shortest_words": shortest_words,
+#     }
+
+
+# if __name__ == "__main__":
+#     sample = "Quiet luxury favors clean, timeless silhouettes."
+#     print(analyze_word_lengths(sample))
+#     print(analyze_word_lengths("   "))
+
+
+
+
+# # q2 programme - 
+
+
+# from __future__ import annotations
+
+
+# def filter_numbers(numbers: list[int], threshold: int) -> list[int]:
+#     """Return numbers strictly greater than threshold in original order."""
+#     if not isinstance(numbers, list):
+#         raise TypeError("numbers must be a list of integers")
+#     if isinstance(threshold, bool) or not isinstance(threshold, int):
+#         raise TypeError("threshold must be an integer")
+
+#     result: list[int] = []
+#     for n in numbers:
+#         if isinstance(n, bool) or not isinstance(n, int):
+#             raise TypeError("all elements in numbers must be integers")
+#         if n > threshold:
+#             result.append(n)
+
+#     return result
+
+
+# if __name__ == "__main__":
+#     original = [12, -4, 25, 25, 0, 8, 42]
+#     filtered = filter_numbers(original, 10)
+
+#     print("Filtered:", filtered)
+#     print("Original unchanged:", original)
+#     print("Empty list:", filter_numbers([], 5))
