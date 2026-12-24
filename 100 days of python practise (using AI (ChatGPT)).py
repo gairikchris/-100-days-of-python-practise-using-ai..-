@@ -17276,3 +17276,595 @@
 #     print("Filtered:", filtered)
 #     print("Original unchanged:", original)
 #     print("Empty list:", filter_numbers([], 5))
+
+
+
+
+
+# # Day #187 of #100 days of python practise using ai.. 
+
+# # q1 programme - 
+
+# import re
+# from collections import Counter
+
+
+# def word_frequency(text: str) -> dict[str, int]:
+#     """Return a mapping of unique lowercase words to their occurrence counts."""
+#     if not text or not text.strip():
+#         return {}
+
+#     # Match alphanumeric word tokens after lowercasing so punctuation is ignored.
+#     tokens = re.findall(r"[a-z0-9]+", text.lower())
+#     return dict(Counter(tokens))
+
+
+#     # q2 programme - 
+
+#     def analyze_numbers(numbers: list[int]) -> dict:
+#     """Return summary statistics for a list of integers, or None values if empty."""
+#     if not numbers:
+#         return {
+#             "count": 0,
+#             "sum": None,
+#             "average": None,
+#             "max": None,
+#             "min": None,
+#             "even_count": None,
+#             "odd_count": None,
+#         }
+
+#     total = sum(numbers)
+#     count = len(numbers)
+#     even_count = sum(1 for n in numbers if n % 2 == 0)
+#     odd_count = count - even_count
+
+#     return {
+#         "count": count,
+#         "sum": total,
+#         "average": total / count,
+#         "max": max(numbers),
+#         "min": min(numbers),
+#         "even_count": even_count,
+#         "odd_count": odd_count,
+#     }
+
+
+
+# # Day #188 of #100 days of pythonm practise using ai..
+
+
+
+# # q1 programme - 
+
+# from collections import defaultdict
+# from datetime import datetime
+# from decimal import Decimal, InvalidOperation
+# import math
+# from typing import Any
+
+
+# def analyze_transactions(
+#     transactions: list[dict[str, Any]],
+#     *,
+#     expense_threshold: float | int | Decimal = 0.0,
+#     deduplicate_ids: bool = False,
+# ) -> dict[str, Any]:
+#     """Analyze a list of financial transaction records and return structured metrics.
+
+#     Conventions:
+#     - Positive `amount` values represent income/credits.
+#     - Negative `amount` values represent expenses/debits (stored as positive magnitudes
+#       in spending aggregations so `net_balance == total_income - total_expenses`).
+#     - `spending_distribution_by_category` contains share ratios (0.0 to 1.0) when
+#       `total_expenses > 0`, otherwise `{}`.
+#     - Non-dict items, missing required keys, invalid types, NaN/Inf amounts, or
+#       unparseable ISO 8601 timestamps are recorded in `invalid_records` without
+#       crashing the aggregation.
+#     """
+#     try:
+#         threshold_dec = _to_finite_decimal(expense_threshold)
+#         if threshold_dec < 0:
+#             threshold_dec = Decimal("0")
+#     except (InvalidOperation, TypeError, ValueError):
+#         threshold_dec = Decimal("0")
+
+#     required_keys = ("transaction_id", "user_id", "amount", "category", "timestamp")
+
+#     total_income = Decimal("0")
+#     total_expenses = Decimal("0")
+#     spending_by_user: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+#     expenses_by_category: dict[str, Decimal] = defaultdict(lambda: Decimal("0"))
+
+#     seen_ids: set[str] = set()
+#     duplicate_ids: list[str] = []
+#     duplicate_id_set: set[str] = set()
+#     invalid_records: list[dict[str, Any]] = []
+#     valid_count = 0
+
+#     if not isinstance(transactions, list):
+#         return _empty_result(
+#             expense_threshold=threshold_dec,
+#             invalid_records=[{"index": 0, "reason": "transactions must be a list", "record": transactions}],
+#         )
+
+#     for idx, record in enumerate(transactions):
+#         if not isinstance(record, dict):
+#             invalid_records.append({"index": idx, "reason": "record is not a dict", "record": record})
+#             continue
+
+#         missing = [k for k in required_keys if k not in record]
+#         if missing:
+#             invalid_records.append({
+#                 "index": idx,
+#                 "reason": f"missing required fields: {', '.join(missing)}",
+#                 "record": record,
+#             })
+#             continue
+
+#         tx_id = _normalize_non_empty_str(record["transaction_id"])
+#         user_id = _normalize_non_empty_str(record["user_id"])
+#         category = _normalize_non_empty_str(record["category"])
+#         timestamp_raw = record["timestamp"]
+
+#         if tx_id is None:
+#             invalid_records.append({"index": idx, "reason": "invalid transaction_id", "record": record})
+#             continue
+#         if user_id is None:
+#             invalid_records.append({"index": idx, "reason": "invalid user_id", "record": record})
+#             continue
+#         if category is None:
+#             invalid_records.append({"index": idx, "reason": "invalid category", "record": record})
+#             continue
+#         if not _is_valid_iso8601(timestamp_raw):
+#             invalid_records.append({"index": idx, "reason": "invalid ISO 8601 timestamp", "record": record})
+#             continue
+
+#         try:
+#             amount_dec = _to_finite_decimal(record["amount"])
+#         except (InvalidOperation, TypeError, ValueError):
+#             invalid_records.append({"index": idx, "reason": "invalid amount", "record": record})
+#             continue
+
+#         if tx_id in seen_ids:
+#             if tx_id not in duplicate_id_set:
+#                 duplicate_id_set.add(tx_id)
+#                 duplicate_ids.append(tx_id)
+#             if deduplicate_ids:
+#                 continue
+#         else:
+#             seen_ids.add(tx_id)
+
+#         valid_count += 1
+
+#         if amount_dec >= 0:
+#             total_income += amount_dec
+#         else:
+#             expense_mag = -amount_dec
+#             total_expenses += expense_mag
+#             spending_by_user[user_id] += expense_mag
+#             expenses_by_category[category] += expense_mag
+
+#     net_balance = total_income - total_expenses
+
+#     highest_spending_user: dict[str, Any] | None = None
+#     if spending_by_user:
+#         top_user, top_spend = max(spending_by_user.items(), key=lambda item: (item[1], item[0]))
+#         highest_spending_user = {
+#             "user_id": top_user,
+#             "total_spending": _dec_to_float(top_spend),
+#         }
+
+#     spending_distribution: dict[str, float] = {}
+#     if total_expenses > 0:
+#         spending_distribution = {
+#             cat: round(float(amt / total_expenses), 6)
+#             for cat, amt in sorted(expenses_by_category.items())
+#         }
+
+#     users_exceeding_threshold = sorted(
+#         user_id for user_id, spend in spending_by_user.items() if spend > threshold_dec
+#     )
+
+#     return {
+#         "summary": {
+#             "total_records": len(transactions),
+#             "valid_records": valid_count,
+#             "invalid_record_count": len(invalid_records),
+#             "total_income": _dec_to_float(total_income),
+#             "total_expenses": _dec_to_float(total_expenses),
+#             "net_balance": _dec_to_float(net_balance),
+#             "expense_threshold": _dec_to_float(threshold_dec),
+#         },
+#         "spending_by_user": {
+#             user_id: _dec_to_float(amt)
+#             for user_id, amt in sorted(spending_by_user.items())
+#         },
+#         "highest_spending_user": highest_spending_user,
+#         "spending_distribution_by_category": spending_distribution,
+#         "expenses_by_category": {
+#             cat: _dec_to_float(amt)
+#             for cat, amt in sorted(expenses_by_category.items())
+#         },
+#         "duplicate_transaction_ids": sorted(duplicate_ids),
+#         "users_exceeding_threshold": users_exceeding_threshold,
+#         "invalid_records": invalid_records,
+#     }
+
+
+# def _normalize_non_empty_str(value: Any) -> str | None:
+#     if not isinstance(value, str):
+#         return None
+#     cleaned = value.strip()
+#     return cleaned if cleaned else None
+
+
+# def _is_valid_iso8601(value: Any) -> bool:
+#     if not isinstance(value, str) or not value.strip():
+#         return False
+#     normalized = value.strip()
+#     # Support trailing 'Z' in ISO 8601 strings across Python versions.
+#     if normalized.endswith(("Z", "z")):
+#         normalized = normalized[:-1] + "+00:00"
+#     try:
+#         datetime.fromisoformat(normalized)
+#         return True
+#     except ValueError:
+#         return False
+
+
+# def _to_finite_decimal(value: Any) -> Decimal:
+#     # Reject booleans since `isinstance(True, int)` is True in Python.
+#     if isinstance(value, bool) or value is None:
+#         raise InvalidOperation("boolean or None is not a valid amount")
+#     if isinstance(value, Decimal):
+#         dec = value
+#     elif isinstance(value, int):
+#         dec = Decimal(value)
+#     elif isinstance(value, float):
+#         if not math.isfinite(value):
+#             raise InvalidOperation("non-finite float")
+#         dec = Decimal(str(value))
+#     elif isinstance(value, str):
+#         cleaned = value.strip()
+#         if not cleaned:
+#             raise InvalidOperation("empty string")
+#         dec = Decimal(cleaned)
+#     else:
+#         raise InvalidOperation("unsupported amount type")
+
+#     if not dec.is_finite():
+#         raise InvalidOperation("non-finite Decimal")
+#     return dec
+
+
+# def _dec_to_float(value: Decimal) -> float:
+#     return float(value.quantize(Decimal("0.01"))) if value != 0 else 0.0
+
+
+# def _empty_result(
+#     *,
+#     expense_threshold: Decimal,
+#     invalid_records: list[dict[str, Any]],
+# ) -> dict[str, Any]:
+#     return {
+#         "summary": {
+#             "total_records": len(invalid_records),
+#             "valid_records": 0,
+#             "invalid_record_count": len(invalid_records),
+#             "total_income": 0.0,
+#             "total_expenses": 0.0,
+#             "net_balance": 0.0,
+#             "expense_threshold": _dec_to_float(expense_threshold),
+#         },
+#         "spending_by_user": {},
+#         "highest_spending_user": None,
+#         "spending_distribution_by_category": {},
+#         "expenses_by_category": {},
+#         "duplicate_transaction_ids": [],
+#         "users_exceeding_threshold": [],
+#         "invalid_records": invalid_records,
+#     }
+
+
+
+
+# # q2 programme - 
+
+
+
+# from collections import defaultdict, deque
+# from typing import Any
+
+
+# def analyze_dependencies(graph: dict[str, list[str]]) -> dict[str, Any]:
+#     """Analyze a directed module dependency graph: `module -> [dependencies]`.
+
+#     Edge direction:
+#     - An entry `A: [B, C]` means `A` depends on `B` and `C` (`B` and `C` are
+#       prerequisites of `A`; `A` is a dependent of `B` and `C`).
+#     - Self-dependencies (`A` in `graph[A]`) are reported explicitly in
+#       `self_dependencies` and also treated as cycles in `cycles`.
+#     - Duplicate edges are deduplicated before analysis.
+#     - References to modules not present as keys in `graph` are reported in
+#       `missing_dependencies` and excluded from cycle/topo/depth calculations
+#       unless noted in validation warnings.
+#     """
+#     validation_errors: list[dict[str, Any]] = []
+
+#     if not isinstance(graph, dict):
+#         return _empty_result(
+#             validation_errors=[{"reason": "graph must be a dict mapping module names to dependency lists"}]
+#         )
+
+#     modules: set[str] = set()
+#     adj_deps: dict[str, set[str]] = {}  # module -> unique declared dependencies
+
+#     for raw_mod, raw_deps in graph.items():
+#         mod = _normalize_module_name(raw_mod)
+#         if mod is None:
+#             validation_errors.append({"module": raw_mod, "reason": "invalid module key"})
+#             continue
+
+#         if mod in adj_deps:
+#             validation_errors.append({"module": mod, "reason": "duplicate normalized module key"})
+
+#         modules.add(mod)
+#         deps_set = adj_deps.setdefault(mod, set())
+
+#         if not isinstance(raw_deps, list):
+#             validation_errors.append({
+#                 "module": mod,
+#                 "reason": "dependencies must be a list of module names",
+#             })
+#             continue
+
+#         for raw_dep in raw_deps:
+#             dep = _normalize_module_name(raw_dep)
+#             if dep is None:
+#                 validation_errors.append({
+#                     "module": mod,
+#                     "dependency": raw_dep,
+#                     "reason": "invalid dependency name",
+#                 })
+#                 continue
+#             deps_set.add(dep)
+
+#     if not modules:
+#         return _empty_result(validation_errors=validation_errors)
+
+#     # 7. Detect references to modules that do not exist in the graph.
+#     missing_dependencies: dict[str, list[str]] = {}
+#     valid_deps: dict[str, set[str]] = {m: set() for m in modules}
+#     dependents_map: dict[str, set[str]] = {m: set() for m in modules}
+#     self_dependencies: list[str] = []
+
+#     for mod in sorted(modules):
+#         missing_for_mod: list[str] = []
+#         for dep in sorted(adj_deps.get(mod, ())):
+#             if dep == mod:
+#                 self_dependencies.append(mod)
+#             if dep not in modules:
+#                 missing_for_mod.append(dep)
+#             else:
+#                 valid_deps[mod].add(dep)
+#                 dependents_map[dep].add(mod)
+#         if missing_for_mod:
+#             missing_dependencies[mod] = missing_for_mod
+
+#     # 1. Modules with no dependencies (considering declared valid dependencies).
+#     modules_with_no_dependencies = sorted(
+#         mod for mod in modules if len(valid_deps[mod]) == 0 and mod not in self_dependencies
+#     )
+
+#     # 4. Modules with the highest number of dependents (direct dependents).
+#     dependent_counts = {mod: len(dependents_map[mod]) for mod in sorted(modules)}
+#     max_dependents = max(dependent_counts.values(), default=0)
+#     highest_dependent_modules = (
+#         sorted(mod for mod, cnt in dependent_counts.items() if cnt == max_dependents)
+#         if max_dependents > 0
+#         else []
+#     )
+
+#     # 2. Detect circular dependencies (DFS 3-color cycle enumeration).
+#     cycles = _find_cycles(sorted(modules), valid_deps)
+#     has_cycles = len(cycles) > 0
+
+#     # 3. Topological sort (Kahn's algorithm) if acyclic.
+#     topological_sort: list[str] | None = None
+#     if not has_cycles:
+#         topological_sort = _kahns_topological_sort(modules, valid_deps, dependents_map)
+
+#     # 5. Maximum dependency depth of each module (longest prerequisite chain).
+#     # For modules participating in a cycle, depth is reported as None.
+#     cyclic_nodes = {node for cycle in cycles for node in cycle}
+#     max_dependency_depth = _compute_max_dependency_depths(modules, valid_deps, cyclic_nodes)
+
+#     # 6. Disconnected components (weakly connected components on valid module graph).
+#     disconnected_components = _find_weakly_connected_components(modules, valid_deps, dependents_map)
+
+#     return {
+#         "summary": {
+#             "total_modules": len(modules),
+#             "is_acyclic": not has_cycles,
+#             "cycle_count": len(cycles),
+#             "component_count": len(disconnected_components),
+#             "missing_reference_count": sum(len(v) for v in missing_dependencies.values()),
+#             "validation_error_count": len(validation_errors),
+#             "max_dependents": max_dependents,
+#         },
+#         "modules_with_no_dependencies": modules_with_no_dependencies,
+#         "self_dependencies": sorted(set(self_dependencies)),
+#         "cycles": cycles,
+#         "topological_sort": topological_sort,
+#         "dependents_count": dependent_counts,
+#         "highest_dependent_modules": highest_dependent_modules,
+#         "max_dependency_depth": max_dependency_depth,
+#         "disconnected_components": disconnected_components,
+#         "missing_dependencies": missing_dependencies,
+#         "validation_errors": validation_errors,
+#     }
+
+
+# def _normalize_module_name(value: Any) -> str | None:
+#     if not isinstance(value, str):
+#         return None
+#     cleaned = value.strip()
+#     return cleaned if cleaned else None
+
+
+# def _find_cycles(ordered_modules: list[str], valid_deps: dict[str, set[str]]) -> list[list[str]]:
+#     cycles: list[list[str]] = []
+#     seen_canonical: set[tuple[str, ...]] = set()
+#     state: dict[str, int] = {}  # 0=unvisited, 1=visiting, 2=visited
+#     stack: list[str] = []
+
+#     def dfs(node: str) -> None:
+#         state[node] = 1
+#         stack.append(node)
+
+#         for dep in sorted(valid_deps.get(node, ())):
+#             dep_state = state.get(dep, 0)
+#             if dep_state == 1:
+#                 idx = stack.index(dep)
+#                 raw_cycle = stack[idx:] + [dep]
+#                 canonical = _canonical_cycle(raw_cycle)
+#                 if canonical not in seen_canonical:
+#                     seen_canonical.add(canonical)
+#                     cycles.append(list(canonical))
+#             elif dep_state == 0:
+#                 dfs(dep)
+
+#         stack.pop()
+#         state[node] = 2
+
+#     for mod in ordered_modules:
+#         if state.get(mod, 0) == 0:
+#             dfs(mod)
+
+#     return cycles
+
+
+# def _canonical_cycle(cycle_with_repeat: list[str]) -> tuple[str, ...]:
+#     # Drop trailing repeated start node, rotate to lexicographically smallest node.
+#     ring = cycle_with_repeat[:-1]
+#     if not ring:
+#         return ()
+#     min_idx = min(range(len(ring)), key=lambda i: ring[i])
+#     rotated = ring[min_idx:] + ring[:min_idx]
+#     return tuple(rotated + [rotated[0]])
+
+
+# def _kahns_topological_sort(
+#     modules: set[str],
+#     valid_deps: dict[str, set[str]],
+#     dependents_map: dict[str, set[str]],
+# ) -> list[str] | None:
+#     # Prerequisites must appear before dependents.
+#     in_degree = {mod: len(valid_deps[mod]) for mod in modules}
+#     ready = deque(sorted(mod for mod, deg in in_degree.items() if deg == 0))
+#     order: list[str] = []
+
+#     while ready:
+#         current = ready.popleft()
+#         order.append(current)
+#         newly_ready: list[str] = []
+#         for dep_mod in dependents_map[current]:
+#             in_degree[dep_mod] -= 1
+#             if in_degree[dep_mod] == 0:
+#                 newly_ready.append(dep_mod)
+#         for mod in sorted(newly_ready):
+#             ready.append(mod)
+
+#     return order if len(order) == len(modules) else None
+
+
+# def _compute_max_dependency_depths(
+#     modules: set[str],
+#     valid_deps: dict[str, set[str]],
+#     cyclic_nodes: set[str],
+# ) -> dict[str, int | None]:
+#     memo: dict[str, int | None] = {}
+
+#     def depth(node: str, visiting: set[str]) -> int | None:
+#         if node in memo:
+#             return memo[node]
+#         if node in cyclic_nodes or node in visiting:
+#             return None
+
+#         deps = valid_deps.get(node, set())
+#         if not deps:
+#             memo[node] = 0
+#             return 0
+
+#         visiting.add(node)
+#         child_depths: list[int] = []
+#         for dep in deps:
+#             d = depth(dep, visiting)
+#             if d is None:
+#                 visiting.remove(node)
+#                 memo[node] = None
+#                 return None
+#             child_depths.append(d)
+#         visiting.remove(node)
+
+#         result = 1 + max(child_depths)
+#         memo[node] = result
+#         return result
+
+#     return {mod: depth(mod, set()) for mod in sorted(modules)}
+
+
+# def _find_weakly_connected_components(
+#     modules: set[str],
+#     valid_deps: dict[str, set[str]],
+#     dependents_map: dict[str, set[str]],
+# ) -> list[list[str]]:
+#     undirected: dict[str, set[str]] = defaultdict(set)
+#     for mod in modules:
+#         undirected[mod].update(valid_deps[mod])
+#         undirected[mod].update(dependents_map[mod])
+
+#     visited: set[str] = set()
+#     components: list[list[str]] = []
+
+#     for mod in sorted(modules):
+#         if mod in visited:
+#             continue
+#         comp: list[str] = []
+#         queue = deque([mod])
+#         visited.add(mod)
+#         while queue:
+#             curr = queue.popleft()
+#             comp.append(curr)
+#             for nxt in sorted(undirected[curr]):
+#                 if nxt not in visited:
+#                     visited.add(nxt)
+#                     queue.append(nxt)
+#         components.append(sorted(comp))
+
+#     return components
+
+
+# def _empty_result(*, validation_errors: list[dict[str, Any]]) -> dict[str, Any]:
+#     return {
+#         "summary": {
+#             "total_modules": 0,
+#             "is_acyclic": True,
+#             "cycle_count": 0,
+#             "component_count": 0,
+#             "missing_reference_count": 0,
+#             "validation_error_count": len(validation_errors),
+#             "max_dependents": 0,
+#         },
+#         "modules_with_no_dependencies": [],
+#         "self_dependencies": [],
+#         "cycles": [],
+#         "topological_sort": [],
+#         "dependents_count": {},
+#         "highest_dependent_modules": [],
+#         "max_dependency_depth": {},
+#         "disconnected_components": [],
+#         "missing_dependencies": {},
+#         "validation_errors": validation_errors,
+#     }
