@@ -18458,3 +18458,353 @@
 #         "missing_dependencies": {},
 #         "validation_errors": validation_errors,
 #     }
+
+
+
+
+
+# Day #189 0f #100 days of python practise using ai.. 
+
+
+# # q1 programme - 
+
+
+# from __future__ import annotations
+
+# from collections import defaultdict
+# import math
+# from typing import Any
+
+
+# def _is_valid_score(value: Any) -> bool:
+#     """Accept finite int/float scores, rejecting bools, NaNs, and infinities."""
+#     if isinstance(value, bool) or not isinstance(value, (int, float)):
+#         return False
+#     return math.isfinite(float(value))
+
+
+# def analyze_student_performance(records: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Analyze student marks across subjects with defensive validation.
+
+#     Returns a summary dictionary containing:
+#       - student_averages: dict[str, float]
+#       - highest_performer: dict[str, Any] | None
+#       - lowest_performer: dict[str, Any] | None
+#       - class_average: float | None
+#       - rankings: list[dict[str, Any]] (descending by average, tie-broken by name)
+#       - subjects_below_60: list[dict[str, Any]]
+#       - skipped_records: int
+#     """
+#     empty_result: dict[str, Any] = {
+#         "student_averages": {},
+#         "highest_performer": None,
+#         "lowest_performer": None,
+#         "class_average": None,
+#         "rankings": [],
+#         "subjects_below_60": [],
+#         "skipped_records": 0,
+#     }
+
+#     if not isinstance(records, list) or not records:
+#         return empty_result
+
+#     student_totals: dict[str, float] = {}
+#     student_counts: dict[str, int] = {}
+#     subject_totals: defaultdict[str, float] = defaultdict(float)
+#     subject_counts: defaultdict[str, int] = defaultdict(int)
+#     skipped_records = 0
+
+#     for record in records:
+#         if not isinstance(record, dict):
+#             skipped_records += 1
+#             continue
+
+#         raw_name = record.get("name")
+#         marks = record.get("marks")
+
+#         if not isinstance(raw_name, str) or not raw_name.strip() or not isinstance(marks, dict):
+#             skipped_records += 1
+#             continue
+
+#         name = raw_name.strip()
+#         valid_scores: list[tuple[str, float]] = []
+
+#         for subject, score in marks.items():
+#             if isinstance(subject, str) and subject.strip() and _is_valid_score(score):
+#                 valid_scores.append((subject.strip(), float(score)))
+
+#         if not valid_scores:
+#             skipped_records += 1
+#             continue
+
+#         student_totals[name] = student_totals.get(name, 0.0) + sum(s for _, s in valid_scores)
+#         student_counts[name] = student_counts.get(name, 0) + len(valid_scores)
+
+#         for subject, score in valid_scores:
+#             subject_totals[subject] += score
+#             subject_counts[subject] += 1
+
+#     if not student_counts:
+#         empty_result["skipped_records"] = skipped_records
+#         return empty_result
+
+#     student_averages = {
+#         name: round(student_totals[name] / student_counts[name], 2)
+#         for name in student_counts
+#     }
+
+#     # Rank descending by exact average, then ascending by name for deterministic ties
+#     ranked_names = sorted(
+#         student_counts.keys(),
+#         key=lambda n: (-(student_totals[n] / student_counts[n]), n.lower()),
+#     )
+
+#     rankings = [
+#         {
+#             "rank": idx + 1,
+#             "name": name,
+#             "average": student_averages[name],
+#             "subjects_count": student_counts[name],
+#         }
+#         for idx, name in enumerate(ranked_names)
+#     ]
+
+#     highest_name = ranked_names[0]
+#     lowest_name = ranked_names[-1]
+
+#     total_marks_all_students = sum(student_totals.values())
+#     total_entries_all_students = sum(student_counts.values())
+#     class_average = round(total_marks_all_students / total_entries_all_students, 2)
+
+#     subjects_below_60 = []
+#     for subject in sorted(subject_counts.keys(), key=str.lower):
+#         avg = subject_totals[subject] / subject_counts[subject]
+#         if avg < 60.0:
+#             subjects_below_60.append(
+#                 {
+#                     "subject": subject,
+#                     "average": round(avg, 2),
+#                     "samples": subject_counts[subject],
+#                 }
+#             )
+
+#     return {
+#         "student_averages": student_averages,
+#         "highest_performer": {"name": highest_name, "average": student_averages[highest_name]},
+#         "lowest_performer": {"name": lowest_name, "average": student_averages[lowest_name]},
+#         "class_average": class_average,
+#         "rankings": rankings,
+#         "subjects_below_60": subjects_below_60,
+#         "skipped_records": skipped_records,
+#     }
+
+
+
+# # q2 programme - 
+
+
+
+# from __future__ import annotations
+
+# from collections import defaultdict
+# from datetime import datetime
+# import math
+# from typing import Any
+
+
+# def _is_valid_amount(value: Any) -> bool:
+#     """Accept finite positive int/float amounts, rejecting bools, NaNs, infinities, and <= 0."""
+#     if isinstance(value, bool) or not isinstance(value, (int, float)):
+#         return False
+#     num = float(value)
+#     return math.isfinite(num) and num > 0.0
+
+
+# def _normalize_type(value: Any) -> str | None:
+#     """Normalize transaction type to 'income' or 'expense'."""
+#     if not isinstance(value, str):
+#         return None
+#     normalized = value.strip().lower()
+#     if normalized in {"income", "credit", "deposit"}:
+#         return "income"
+#     if normalized in {"expense", "debit", "spending", "withdrawal"}:
+#         return "expense"
+#     return None
+
+
+# def _extract_month_key(date_value: Any) -> str:
+#     """Return 'YYYY-MM' if date_value is parseable, otherwise 'unknown'."""
+#     if isinstance(date_value, datetime):
+#         return date_value.strftime("%Y-%m")
+#     if isinstance(date_value, str):
+#         raw = date_value.strip()
+#         if not raw:
+#             return "unknown"
+#         # Handle ISO strings with trailing 'Z'
+#         iso_candidate = raw[:-1] + "+00:00" if raw.endswith("Z") else raw
+#         try:
+#             return datetime.fromisoformat(iso_candidate).strftime("%Y-%m")
+#         except ValueError:
+#             pass
+#         for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%d-%m-%Y", "%d/%m/%Y", "%Y-%m"):
+#             try:
+#                 return datetime.strptime(raw, fmt).strftime("%Y-%m")
+#             except ValueError:
+#                 continue
+#     return "unknown"
+
+
+# def analyze_transactions(transactions: list[dict[str, Any]]) -> dict[str, Any]:
+#     """Analyze income and expense transactions with defensive validation.
+
+#     Returns a dictionary containing:
+#       - total_income: float
+#       - total_expenses: float
+#       - net_balance: float
+#       - by_category: dict[str, dict[str, Any]]
+#       - highest_value_transaction: dict[str, Any] | None
+#       - highest_spending_category: dict[str, Any] | None
+#       - monthly_summary: dict[str, dict[str, float]]
+#       - skipped_records: int
+#     """
+#     empty_result: dict[str, Any] = {
+#         "total_income": 0.0,
+#         "total_expenses": 0.0,
+#         "net_balance": 0.0,
+#         "by_category": {},
+#         "highest_value_transaction": None,
+#         "highest_spending_category": None,
+#         "monthly_summary": {},
+#         "skipped_records": 0,
+#     }
+
+#     if not isinstance(transactions, list) or not transactions:
+#         return empty_result
+
+#     total_income = 0.0
+#     total_expenses = 0.0
+#     skipped_records = 0
+
+#     category_buckets: dict[str, dict[str, Any]] = {}
+#     category_spending: defaultdict[str, float] = defaultdict(float)
+#     monthly_totals: dict[str, dict[str, float]] = {}
+
+#     highest_tx: dict[str, Any] | None = None
+#     highest_amount = -1.0
+
+#     for idx, tx in enumerate(transactions):
+#         if not isinstance(tx, dict):
+#             skipped_records += 1
+#             continue
+
+#         tx_type = _normalize_type(tx.get("type"))
+#         amount_raw = tx.get("amount")
+#         category_raw = tx.get("category")
+
+#         if tx_type is None or not _is_valid_amount(amount_raw):
+#             skipped_records += 1
+#             continue
+
+#         amount = float(amount_raw)
+#         category = (
+#             category_raw.strip()
+#             if isinstance(category_raw, str) and category_raw.strip()
+#             else "Uncategorized"
+#         )
+#         month = _extract_month_key(tx.get("date"))
+#         tx_id = tx.get("id") if tx.get("id") is not None else f"tx_{idx}"
+
+#         cleaned_tx = {
+#             "id": tx_id,
+#             "type": tx_type,
+#             "amount": round(amount, 2),
+#             "category": category,
+#             "month": month,
+#         }
+
+#         if tx_type == "income":
+#             total_income += amount
+#         else:
+#             total_expenses += amount
+#             category_spending[category] += amount
+
+#         # Group by category
+#         if category not in category_buckets:
+#             category_buckets[category] = {
+#                 "count": 0,
+#                 "income": 0.0,
+#                 "expenses": 0.0,
+#                 "net": 0.0,
+#                 "transactions": [],
+#             }
+#         bucket = category_buckets[category]
+#         bucket["count"] += 1
+#         bucket["income"] += amount if tx_type == "income" else 0.0
+#         bucket["expenses"] += amount if tx_type == "expense" else 0.0
+#         bucket["transactions"].append(cleaned_tx)
+
+#         # Monthly summary
+#         if month not in monthly_totals:
+#             monthly_totals[month] = {"income": 0.0, "expenses": 0.0, "net": 0.0}
+#         monthly_totals[month]["income"] += amount if tx_type == "income" else 0.0
+#         monthly_totals[month]["expenses"] += amount if tx_type == "expense" else 0.0
+
+#         # Track highest-value transaction (across both income and expense)
+#         if amount > highest_amount:
+#             highest_amount = amount
+#             highest_tx = cleaned_tx
+
+#     if highest_tx is None:
+#         empty_result["skipped_records"] = skipped_records
+#         return empty_result
+
+#     # Finalize category aggregates
+#     by_category: dict[str, dict[str, Any]] = {}
+#     for cat in sorted(category_buckets.keys(), key=str.lower):
+#         b = category_buckets[cat]
+#         inc = round(b["income"], 2)
+#         exp = round(b["expenses"], 2)
+#         by_category[cat] = {
+#             "count": b["count"],
+#             "income": inc,
+#             "expenses": exp,
+#             "net": round(inc - exp, 2),
+#             "transactions": b["transactions"],
+#         }
+
+#     # Highest spending category
+#     highest_spending_category: dict[str, Any] | None = None
+#     if category_spending:
+#         top_cat = max(
+#             category_spending.keys(),
+#             key=lambda c: (category_spending[c], -len(c)),
+#         )
+#         highest_spending_category = {
+#             "category": top_cat,
+#             "total_spending": round(category_spending[top_cat], 2),
+#         }
+
+#     # Finalize monthly summary (chronological, with 'unknown' last)
+#     sorted_months = sorted(
+#         monthly_totals.keys(),
+#         key=lambda m: (m == "unknown", m),
+#     )
+#     monthly_summary = {
+#         m: {
+#             "income": round(monthly_totals[m]["income"], 2),
+#             "expenses": round(monthly_totals[m]["expenses"], 2),
+#             "net": round(monthly_totals[m]["income"] - monthly_totals[m]["expenses"], 2),
+#         }
+#         for m in sorted_months
+#     }
+
+#     return {
+#         "total_income": round(total_income, 2),
+#         "total_expenses": round(total_expenses, 2),
+#         "net_balance": round(total_income - total_expenses, 2),
+#         "by_category": by_category,
+#         "highest_value_transaction": highest_tx,
+#         "highest_spending_category": highest_spending_category,
+#         "monthly_summary": monthly_summary,
+#         "skipped_records": skipped_records,
+#     }
